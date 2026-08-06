@@ -358,6 +358,8 @@ set(${BINARY_NAME}_SOURCES
     src/model/chatroom/friendchatroom.h
     src/model/chatroom/conferenceroom.cpp
     src/model/chatroom/conferenceroom.h
+    src/model/chatroom/grouproom.cpp
+    src/model/chatroom/grouproom.h
     src/model/chat.cpp
     src/model/chat.h
     src/model/debug/debuglogmodel.cpp
@@ -555,6 +557,12 @@ set(${BINARY_NAME}_SOURCES
     src/widget/form/conferenceinviteform.h
     src/widget/form/conferenceinvitewidget.cpp
     src/widget/form/conferenceinvitewidget.h
+    src/widget/form/groupform.cpp
+    src/widget/form/groupform.h
+    src/widget/form/groupinviteform.cpp
+    src/widget/form/groupinviteform.h
+    src/widget/form/groupinvitewidget.cpp
+    src/widget/form/groupinvitewidget.h
     src/widget/form/loadhistorydialog.cpp
     src/widget/form/loadhistorydialog.h
     src/widget/form/profileform.cpp
@@ -599,6 +607,8 @@ set(${BINARY_NAME}_SOURCES
     src/widget/genericchatroomwidget.h
     src/widget/conferencewidget.cpp
     src/widget/conferencewidget.h
+    src/widget/groupwidget.cpp
+    src/widget/groupwidget.h
     src/widget/loginscreen.cpp
     src/widget/loginscreen.h
     src/widget/maskablepixmapwidget.cpp
