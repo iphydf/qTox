@@ -1,5 +1,5 @@
 load("@rules_cc//cc:defs.bzl", "cc_library", "objc_library")
-load("//third_party/qt:build_defs.bzl", "qt_moc", "qt_uic")
+load("@rules_qt//:qt.bzl", "gen_moc", "qt_cc_library", "qt_qml_module", "qt_repc", "qt_ui_library")
 load("//tools/project:build_defs.bzl", "mkstamp")
 
 DEFINES = [
@@ -10,147 +10,178 @@ DEFINES = [
     "UPDATE_CHECK_ENABLED",
 ]
 
-qt_moc(
-    name = "src_moc",
-    srcs = [
-        "appmanager.h",
-        "chatlog/chatlinecontent.h",
-        "chatlog/chatlinecontentproxy.h",
-        "chatlog/chatwidget.h",
-        "chatlog/content/broken.h",
-        "chatlog/content/filetransferwidget.h",
-        "chatlog/content/notificationicon.h",
-        "chatlog/content/spinner.h",
-        "chatlog/content/text.h",
-        "chatlog/content/timestamp.h",
-        "chatlog/customtextdocument.h",
-        "core/coreav.h",
-        "core/toxcall.h",
-        "ipc.h",
-        "model/about/aboutfriend.h",
-        "model/chat.h",
-        "model/chathistory.h",
-        "model/chatmanager.h",
-        "model/chatroom/conferenceroom.h",
-        "model/chatroom/friendchatroom.h",
-        "model/chatroom/grouproom.h",
-        "model/conference.h",
-        "model/conferencemessagedispatcher.h",
-        "model/debug/debuglogmodel.h",
-        "model/debug/debugobjecttreemodel.h",
-        "model/friend.h",
-        "model/friendlist/friendlistmanager.h",
-        "model/friendmessagedispatcher.h",
-        "model/group.h",
-        "model/groupmessagedispatcher.h",
-        "model/ichatlog.h",
-        "model/imessagedispatcher.h",
-        "model/notificationgenerator.h",
-        "model/profile/profileinfo.h",
-        "model/sessionchatlog.h",
-        "net/avatarbroadcaster.h",
-        "net/bootstrapnodeupdater.h",
-        "net/toxuri.h",
-        "net/updatecheck.h",
-        "nexus.h",
-        "persistence/db/rawdatabaseimpl.h",
-        "persistence/history.h",
-        "persistence/offlinemsgengine.h",
-        "persistence/profile.h",
-        "persistence/settings.h",
-        "persistence/smileypack.h",
-        "platform/desktop_notifications/desktopnotify.h",
-        "platform/desktop_notifications/desktopnotifybackend.h",
-        "platform/posixsignalnotifier.h",
-        "platform/screenshot_dbus.h",
-        "video/camerasource.h",
-        "video/corevideosource.h",
-        "video/netcamview.h",
-        "video/videosource.h",
-        "video/videosurface.h",
-        "widget/about/aboutfriendform.h",
-        "widget/categorywidget.h",
-        "widget/chatformheader.h",
-        "widget/circlewidget.h",
-        "widget/commondialogs.h",
-        "widget/conferencewidget.h",
-        "widget/contentdialog.h",
-        "widget/contentdialogmanager.h",
-        "widget/emoticonswidget.h",
-        "widget/form/addfriendform.h",
-        "widget/form/chatform.h",
-        "widget/form/conferenceform.h",
-        "widget/form/conferenceinviteform.h",
-        "widget/form/conferenceinvitewidget.h",
-        "widget/form/debug/debuglog.h",
-        "widget/form/debug/debugobjecttree.h",
-        "widget/form/debugwidget.h",
-        "widget/form/filesform.h",
-        "widget/form/filetransferlist.h",
-        "widget/form/genericchatform.h",
-        "widget/form/groupform.h",
-        "widget/form/groupinviteform.h",
-        "widget/form/groupinvitewidget.h",
-        "widget/form/loadhistorydialog.h",
-        "widget/form/profileform.h",
-        "widget/form/searchsettingsform.h",
-        "widget/form/setpassworddialog.h",
-        "widget/form/settings/aboutform.h",
-        "widget/form/settings/advancedform.h",
-        "widget/form/settings/avform.h",
-        "widget/form/settings/generalform.h",
-        "widget/form/settings/genericsettings.h",
-        "widget/form/settings/privacyform.h",
-        "widget/form/settings/userinterfaceform.h",
-        "widget/form/settings/verticalonlyscroller.h",
-        "widget/form/settingswidget.h",
-        "widget/form/tabcompleter.h",
-        "widget/friendlistlayout.h",
-        "widget/friendlistwidget.h",
-        "widget/friendwidget.h",
-        "widget/genericchatitemwidget.h",
-        "widget/genericchatroomwidget.h",
-        "widget/groupwidget.h",
-        "widget/loginscreen.h",
-        "widget/maskablepixmapwidget.h",
-        "widget/notificationedgewidget.h",
-        "widget/passwordedit.h",
-        "widget/qrwidget.h",
-        "widget/searchform.h",
-        "widget/style.h",
-        "widget/tool/abstractscreenshotgrabber.h",
-        "widget/tool/activatedialog.h",
-        "widget/tool/adjustingscrollarea.h",
-        "widget/tool/callconfirmwidget.h",
-        "widget/tool/chattextedit.h",
-        "widget/tool/croppinglabel.h",
-        "widget/tool/flyoutoverlaywidget.h",
-        "widget/tool/messageboxmanager.h",
-        "widget/tool/profileimporter.h",
-        "widget/tool/removechatdialog.h",
-        "widget/tool/screengrabberchooserrectitem.h",
-        "widget/tool/screengrabberoverlayitem.h",
-        "widget/tool/screenshotgrabber.h",
-        "widget/tool/toolboxgraphicsitem.h",
-        "widget/widget.h",
-    ],
-    hdrs = glob(["**/*.h"]),
-    mocopts = [
-        "-Iqtox",
-        "-Iqtox/util/include",
-    ] + ["-D%s=1" % d for d in DEFINES],
-    tags = ["qt"],
-    deps = [
-        "//qtox/util",
-        "@qt//:qt_widgets",
-    ],
-)
+# The desktop user interface, built on Qt Widgets. The rest of this package is
+# what every user interface shares, and doesn't depend on Qt Widgets.
+WIDGETS_FILES = [
+    "appmanager.*",
+    "chatlog/**",
+    "main.cpp",
+    "nexus.*",
+    "platform/capslock*",
+    "platform/desktop_notifications/**",
+    "platform/screenshot*",
+    "platform/timer*",
+    "platform/x11_display.*",
+    "widget/**",
+]
 
-qt_uic(
-    name = "src_ui",
-    srcs = glob(["**/*.ui"]),
+# The mobile user interface, built on Qt Quick.
+QML_FILES = ["qml/**"]
+
+# The headers with classes for moc.
+SHARED_MOC_HDRS = [
+    "core/coreav.h",
+    "core/toxcall.h",
+    "ipc.h",
+    "model/about/aboutfriend.h",
+    "model/callmanager.h",
+    "model/chat.h",
+    "model/chathistory.h",
+    "model/chatkind.h",
+    "model/chatmanager.h",
+    "model/chatroom/conferenceroom.h",
+    "model/chatroom/friendchatroom.h",
+    "model/chatroom/grouproom.h",
+    "model/conference.h",
+    "model/conferencemessagedispatcher.h",
+    "model/debug/debuglogmodel.h",
+    "model/debug/debugobjecttreemodel.h",
+    "model/filemanager.h",
+    "model/friend.h",
+    "model/friendmessagedispatcher.h",
+    "model/friendrequestmanager.h",
+    "model/group.h",
+    "model/groupmessagedispatcher.h",
+    "model/ichatlog.h",
+    "model/imessagedispatcher.h",
+    "model/invitemanager.h",
+    "model/notificationgenerator.h",
+    "model/notifications.h",
+    "model/profile/profileinfo.h",
+    "model/session.h",
+    "model/sessionchatlog.h",
+    "model/theme.h",
+    "net/avatarbroadcaster.h",
+    "net/bootstrapnodeupdater.h",
+    "net/updatecheck.h",
+    "persistence/db/rawdatabaseimpl.h",
+    "persistence/history.h",
+    "persistence/offlinemsgengine.h",
+    "persistence/profile.h",
+    "persistence/settings.h",
+    "persistence/smileypack.h",
+    "platform/androidintents.h",
+    "platform/posixsignalnotifier.h",
+    "platform/systeminsets.h",
+    "video/camerasource.h",
+    "video/corevideosource.h",
+    "video/videosource.h",
+]
+
+MOCOPTS = [
+    "-Iqtox",
+    "-Iqtox/util/include",
+]
+
+WIDGETS_MOC_HDRS = [
+    "appmanager.h",
+    "chatlog/chatlinecontent.h",
+    "chatlog/chatlinecontentproxy.h",
+    "chatlog/chatwidget.h",
+    "chatlog/content/broken.h",
+    "chatlog/content/filetransferwidget.h",
+    "chatlog/content/notificationicon.h",
+    "chatlog/content/spinner.h",
+    "chatlog/content/text.h",
+    "chatlog/content/timestamp.h",
+    "chatlog/customtextdocument.h",
+    "nexus.h",
+    "platform/desktop_notifications/desktopnotify.h",
+    "platform/desktop_notifications/desktopnotifybackend.h",
+    "platform/screenshot_dbus.h",
+    "widget/about/aboutfriendform.h",
+    "widget/categorywidget.h",
+    "widget/chatformheader.h",
+    "widget/circlewidget.h",
+    "widget/commondialogs.h",
+    "widget/conferencewidget.h",
+    "widget/contentdialog.h",
+    "widget/contentdialogmanager.h",
+    "widget/emoticonswidget.h",
+    "widget/form/addfriendform.h",
+    "widget/form/chatform.h",
+    "widget/form/conferenceform.h",
+    "widget/form/conferenceinviteform.h",
+    "widget/form/conferenceinvitewidget.h",
+    "widget/form/debug/debuglog.h",
+    "widget/form/debug/debugobjecttree.h",
+    "widget/form/debugwidget.h",
+    "widget/form/filesform.h",
+    "widget/form/filetransferlist.h",
+    "widget/form/genericchatform.h",
+    "widget/form/groupform.h",
+    "widget/form/groupinviteform.h",
+    "widget/form/groupinvitewidget.h",
+    "widget/form/loadhistorydialog.h",
+    "widget/form/profileform.h",
+    "widget/form/searchsettingsform.h",
+    "widget/form/setpassworddialog.h",
+    "widget/form/settings/aboutform.h",
+    "widget/form/settings/advancedform.h",
+    "widget/form/settings/avform.h",
+    "widget/form/settings/generalform.h",
+    "widget/form/settings/genericsettings.h",
+    "widget/form/settings/privacyform.h",
+    "widget/form/settings/userinterfaceform.h",
+    "widget/form/settings/verticalonlyscroller.h",
+    "widget/form/settingswidget.h",
+    "widget/form/tabcompleter.h",
+    "widget/friendlist/friendlistmanager.h",
+    "widget/friendlistlayout.h",
+    "widget/friendlistwidget.h",
+    "widget/friendwidget.h",
+    "widget/genericchatitemwidget.h",
+    "widget/genericchatroomwidget.h",
+    "widget/groupwidget.h",
+    "widget/loginscreen.h",
+    "widget/maskablepixmapwidget.h",
+    "widget/notificationedgewidget.h",
+    "widget/passwordedit.h",
+    "widget/qrwidget.h",
+    "widget/searchform.h",
+    "widget/style.h",
+    "widget/tool/abstractscreenshotgrabber.h",
+    "widget/tool/activatedialog.h",
+    "widget/tool/adjustingscrollarea.h",
+    "widget/tool/callconfirmwidget.h",
+    "widget/tool/chattextedit.h",
+    "widget/tool/croppinglabel.h",
+    "widget/tool/flyoutoverlaywidget.h",
+    "widget/tool/messageboxmanager.h",
+    "widget/tool/profileimporter.h",
+    "widget/tool/removechatdialog.h",
+    "widget/tool/roworcolumn.h",
+    "widget/tool/screengrabberchooserrectitem.h",
+    "widget/tool/screengrabberoverlayitem.h",
+    "widget/tool/screenshotgrabber.h",
+    "widget/tool/toolboxgraphicsitem.h",
+    "widget/tool/touchinput.h",
+    "widget/tool/toxuri.h",
+    "widget/video/netcamview.h",
+    "widget/video/videosurface.h",
+    "widget/widget.h",
+]
+
+UI_NAMES = [ui[ui.rfind("/") + 1:-3] for ui in glob(["**/*.ui"])]
+
+[qt_ui_library(
+    name = "ui_" + ui[ui.rfind("/") + 1:-3],
+    includes = ["."],
     tags = ["qt"],
-)
+    ui = ui,
+    ui_header = "ui_%s.h" % ui[ui.rfind("/") + 1:-3],
+    deps = ["@rules_qt//:qt_widgets"],
+) for ui in glob(["**/*.ui"])]
 
 objc_library(
     name = "avfoundation",
@@ -164,7 +195,7 @@ objc_library(
     sdk_frameworks = ["AVFoundation"],
     tags = ["macos"],
     target_compatible_with = ["@platforms//os:macos"],
-    deps = ["@qt//:qt_core"],
+    deps = ["@rules_qt//:qt_core"],
 )
 
 mkstamp(
@@ -190,7 +221,7 @@ cc_library(
     copts = COPTS,
     tags = ["qt"],
     visibility = ["//qtox:__subpackages__"],
-    deps = ["@qt//:qt_core"],
+    deps = ["@rules_qt//:qt_core"],
 )
 
 cc_library(
@@ -202,8 +233,8 @@ cc_library(
     visibility = ["//qtox:__subpackages__"],
     deps = [
         "@libexif",
-        "@qt//:qt_core",
-        "@qt//:qt_gui",
+        "@rules_qt//:qt_core",
+        "@rules_qt//:qt_gui",
     ],
 )
 
@@ -218,34 +249,13 @@ cc_library(
     visibility = ["//qtox:__subpackages__"],
     deps = [
         "@libunwind",
-        "@qt//:qt_core",
+        "@rules_qt//:qt_core",
     ],
 )
 
-qt_moc(
-    name = "core_moc",
-    srcs = [
-        "core/core.h",
-        "core/corefile.h",
-    ],
-    hdrs = glob(["core/**/*.h"]) + [
-        "model/groupinvite.h",
-        "model/status.h",
-    ],
-    mocopts = [
-        "-Iqtox",
-        "-Iqtox/util/include",
-    ],
-    tags = ["qt"],
-    deps = [
-        "//qtox/util",
-        "@qt//:qt_widgets",
-    ],
-)
-
-cc_library(
+qt_cc_library(
     name = "core",
-    srcs = [":core_moc"] + glob(
+    srcs = glob(
         ["core/**/*.cpp"],
         exclude = [
             "core/coreav.cpp",
@@ -257,14 +267,25 @@ cc_library(
         "model/ibootstraplistgenerator.cpp",
         "model/status.cpp",
     ],
-    hdrs = glob(["core/**/*.h"]) + [
+    hdrs = [
+        "core/core.h",
+        "core/corefile.h",
+    ],
+    copts = COPTS,
+    mocopts = MOCOPTS,
+    normal_hdrs = glob(
+        ["core/**/*.h"],
+        exclude = [
+            "core/core.h",
+            "core/corefile.h",
+        ],
+    ) + [
         "model/conferenceinvite.h",
         "model/groupinvite.h",
         "model/ibootstraplistgenerator.h",
         "model/status.h",
         "model/toxclientstandards.h",
     ],
-    copts = COPTS,
     tags = ["qt"],
     visibility = ["//qtox:__subpackages__"],
     deps = [
@@ -272,19 +293,17 @@ cc_library(
         "//qtox/audio",
         "//qtox/util",
         "@libsodium",
-        "@qt//:qt_core",
-        "@qt//:qt_gui",
-        "@qt//:qt_network",
+        "@rules_qt//:qt_core",
+        "@rules_qt//:qt_gui",
+        "@rules_qt//:qt_network",
     ],
 )
 
-cc_library(
-    name = "src",
+qt_cc_library(
+    name = "shared",
     srcs = [":version"] + [
         "core/coreav.cpp",
         "core/toxcall.cpp",
-        ":src_moc",
-        ":src_ui",
     ] + glob(
         ["**/*.cpp"],
         exclude = [
@@ -295,10 +314,14 @@ cc_library(
             "model/ibootstraplistgenerator.cpp",
             "model/status.cpp",
             "persistence/serialize.cpp",
-            "main.cpp",
-        ],
+        ] + WIDGETS_FILES + QML_FILES,
     ),
-    hdrs = glob(
+    hdrs = SHARED_MOC_HDRS,
+    copts = COPTS,
+    defines = DEFINES,
+    includes = ["."],
+    mocopts = MOCOPTS,
+    normal_hdrs = glob(
         ["**/*.h"],
         exclude = [
             "core/**",
@@ -309,17 +332,8 @@ cc_library(
             "model/status.h",
             "model/toxclientstandards.h",
             "persistence/serialize.h",
-        ],
+        ] + WIDGETS_FILES + QML_FILES + SHARED_MOC_HDRS,
     ),
-    copts = COPTS,
-    defines = DEFINES,
-    includes = ["."],
-    linkopts = select({
-        "//tools/config:freebsd": [],
-        "//tools/config:linux": [],
-        "//tools/config:osx": ["-framework IOKit"],
-        "//tools/config:windows": [],
-    }),
     tags = ["qt"],
     visibility = ["//qtox:__subpackages__"],
     deps = [
@@ -332,26 +346,74 @@ cc_library(
         "//qtox/audio",
         "//qtox/util",
         "@ffmpeg",
-        "@libqrencode",
         "@libsodium",
         "@libvpx",
         "@openal",
-        "@qt//:qt_concurrent",
-        "@qt//:qt_core",
-        "@qt//:qt_dbus",
-        "@qt//:qt_gui",
-        "@qt//:qt_network",
-        "@qt//:qt_svg",
-        "@qt//:qt_widgets",
-        "@qt//:qt_xml",
+        "@rules_qt//:qt_concurrent",
+        "@rules_qt//:qt_core",
+        "@rules_qt//:qt_gui",
+        "@rules_qt//:qt_network",
+        "@rules_qt//:qt_xml",
         "@sqlcipher",
     ] + select({
+        "//tools/config:freebsd": [],
+        "//tools/config:linux": [],
+        "//tools/config:osx": [":avfoundation"],
+        "//tools/config:windows": [],
+    }),
+)
+
+qt_cc_library(
+    name = "src",
+    srcs = glob(
+        WIDGETS_FILES,
+        exclude = [
+            "**/*.h",
+            "**/*.ui",
+            "main.cpp",
+        ],
+    ),
+    hdrs = WIDGETS_MOC_HDRS,
+    copts = COPTS,
+    includes = ["."],
+    linkopts = select({
+        "//tools/config:freebsd": [],
+        "//tools/config:linux": [],
+        "//tools/config:osx": ["-framework IOKit"],
+        "//tools/config:windows": [],
+    }),
+    mocopts = MOCOPTS,
+    normal_hdrs = glob(
+        WIDGETS_FILES,
+        exclude = [
+            "**/*.cpp",
+            "**/*.ui",
+        ] + WIDGETS_MOC_HDRS,
+    ),
+    tags = ["qt"],
+    visibility = ["//qtox:__subpackages__"],
+    deps = [
+        ":core",
+        ":exiftransform",
+        ":shared",
+        "//c-toxcore",
+        "//qtox/audio",
+        "//qtox/util",
+        "@libqrencode",
+        "@libvpx",
+        "@rules_qt//:qt_core",
+        "@rules_qt//:qt_dbus",
+        "@rules_qt//:qt_gui",
+        "@rules_qt//:qt_network",
+        "@rules_qt//:qt_svg",
+        "@rules_qt//:qt_widgets",
+    ] + [":ui_" + name for name in UI_NAMES] + select({
         "//tools/config:freebsd": [],
         "//tools/config:linux": [
             "@x11",
             "@xss",
         ],
-        "//tools/config:osx": [":avfoundation"],
+        "//tools/config:osx": [],
         "//tools/config:windows": [],
     }),
 )
@@ -373,7 +435,124 @@ cc_library(
     deps = [
         ":src",
         "//qtox/audio",
-        "@qt//:qt_core",
-        "@qt//:qt_gui",
+        "@rules_qt//:qt_core",
+        "@rules_qt//:qt_gui",
     ],
+)
+
+# The service and the user interface it talks to.
+[qt_repc(
+    name = "qml_rep_" + kind,
+    srcs = ["qml/toxservice.rep"],
+    tags = ["qt"],
+    type = kind,
+) for kind in [
+    "source",
+    "replica",
+]]
+
+QML_MOC_HDRS = [
+    "qml/callstate.h",
+    "qml/chatkindforeign.h",
+    "qml/chatlistmodel.h",
+    "qml/chatmodel.h",
+    "qml/friendrequestmodel.h",
+    "qml/invitemodel.h",
+    "qml/peerrole.h",
+    "qml/qmlapp.h",
+    "qml/qmlchat.h",
+    "qml/qmlmessageboxmanager.h",
+    "qml/systeminsetsforeign.h",
+    "qml/toxservice.h",
+    "qml/userstatus.h",
+    "qml/voicestate.h",
+]
+
+QML_MOCOPTS = [
+    "-Iqtox",
+    "-Iqtox/src/qml",
+    "-I$(GENDIR)/qtox/src/qml",
+    "-Iqtox/util/include",
+] + ["-D%s=1" % d for d in DEFINES]
+
+QML_DEPS = [
+    ":core",
+    ":shared",
+    "//c-toxcore",
+    "//qtox/audio",
+    "//qtox/util",
+    "@libqrencode",
+    "@rules_qt//:qt_core",
+    "@rules_qt//:qt_gui",
+    "@rules_qt//:qt_network",
+    "@rules_qt//:qt_qml",
+    "@rules_qt//:qt_quick",
+    "@rules_qt//:qt_quick_controls2",
+    "@rules_qt//:qt_remote_objects",
+]
+
+[gen_moc(
+    name = "moc_rep_toxservice_" + kind,
+    out = "qml/moc_rep_toxservice_%s.cpp" % kind,
+    hdrs = glob(["qml/*.h"]),
+    include = "rep_toxservice_%s.h" % kind,
+    hdr = ":qml_rep_" + kind,
+    mocopts = QML_MOCOPTS,
+    tags = ["qt"],
+    deps = QML_DEPS,
+) for kind in [
+    "source",
+    "replica",
+]]
+
+qt_qml_module(
+    name = "qml_module",
+    srcs = glob(["qml/*.qml"]),
+    hdrs = QML_MOC_HDRS,
+    data = glob(["**/*.h"]) + [
+        ":qml_rep_replica",
+        ":qml_rep_source",
+    ],
+    foreign_hdrs = [
+        "model/chatkind.h",
+        "platform/systeminsets.h",
+    ],
+    mocopts = QML_MOCOPTS,
+    tags = ["qt"],
+    uri = "qTox",
+    deps = QML_DEPS,
+)
+
+qt_cc_library(
+    name = "qml",
+    srcs = [
+        ":moc_rep_toxservice_replica",
+        ":moc_rep_toxservice_source",
+        ":qml_module",
+    ] + glob(
+        ["qml/*.cpp"],
+        exclude = ["qml/main.cpp"],
+    ),
+    hdrs = QML_MOC_HDRS,
+    copts = COPTS + [
+        # Qt's generated type registrations include the headers by file name.
+        "-Iqtox/src/qml",
+        "-I$(GENDIR)/qtox/src/qml",
+        # Qt's repc writes "using namespace" into the headers it generates.
+        "-Wno-header-hygiene",
+    ],
+    includes = ["."],
+    mocopts = QML_MOCOPTS,
+    normal_hdrs = glob(
+        ["qml/*.h"],
+        exclude = QML_MOC_HDRS,
+    ) + [
+        ":qml_rep_replica",
+        ":qml_rep_source",
+    ],
+    tags = ["qt"],
+    visibility = ["//qtox:__subpackages__"],
+    deps = QML_DEPS,
+    # The module's types and resources register themselves when loaded.
+    alwayslink = True,
 )

@@ -1,14 +1,17 @@
 load("@rules_cc//cc:defs.bzl", "cc_library")
 load("@rules_fuzzing//fuzzing:cc_defs.bzl", "cc_fuzz_test")
-load("//third_party/qt:build_defs.bzl", "qt_moc", "qt_rcc", "qt_test")
+load("@rules_qt//:qt.bzl", "qt_cc_library", "qt_cc_test", "qt_resource_via_qrc")
 
-qt_rcc(
+qt_resource_via_qrc(
     name = "test_data",
     testonly = True,
-    srcs = ["resources/test_data.qrc"],
-    data = glob(["resources/**/*.png"]),
+    files = glob(["resources/**/*.png"]),
+    qrc_file = "resources/test_data.qrc",
     tags = ["qt"],
 )
+
+# Qt's tests run without a display.
+TEST_ENV = {"QT_QPA_PLATFORM": "offscreen"}
 
 COPTS = ["-Iqtox"] + select({
     "//tools/config:freebsd": [],
@@ -16,22 +19,6 @@ COPTS = ["-Iqtox"] + select({
     "//tools/config:osx": [],
     "//tools/config:windows": [],
 })
-
-qt_moc(
-    name = "mock_moc",
-    testonly = True,
-    srcs = ["mock/include/mock/mockcoresettings.h"],
-    mocopts = [
-        "-Iqtox",
-        "-Iqtox/util/include",
-    ],
-    tags = ["qt"],
-    deps = [
-        "//qtox/src",
-        "//qtox/src:core",
-        "//qtox/util",
-    ],
-)
 
 cc_library(
     name = "dbutility",
@@ -43,35 +30,41 @@ cc_library(
     tags = ["qt"],
     deps = [
         "//qtox/src",
-        "@qt//:qt_core",
-        "@qt//:qt_test",
+        "//qtox/src:shared",
+        "@rules_qt//:qt_core",
+        "@rules_qt//:qt_test",
     ],
 )
 
-cc_library(
+qt_cc_library(
     name = "mock",
     testonly = True,
-    srcs = [
-        ":mock_moc",
-        ":test_data",
-    ] + glob(["mock/src/*.cpp"]),
-    hdrs = glob(["mock/include/mock/*.h"]),
+    srcs = glob(["mock/src/*.cpp"]),
+    hdrs = ["mock/include/mock/mockcoresettings.h"],
     copts = COPTS,
     includes = ["mock/include"],
+    mocopts = [
+        "-Iqtox",
+        "-Iqtox/util/include",
+    ],
+    normal_hdrs = glob(
+        ["mock/include/mock/*.h"],
+        exclude = ["mock/include/mock/mockcoresettings.h"],
+    ),
     tags = ["qt"],
     deps = [
+        ":test_data",
         "//qtox/src",
         "//qtox/src:core",
-        "@qt//:qt_core",
+        "//qtox/src:shared",
+        "@rules_qt//:qt_core",
     ],
 )
 
 UI_TESTS = ["loginscreen_test"]
 
 TEST_SIZES = {
-    "chatwidget_test": "medium",
     "core_test": "large",
-    "posixsignalnotifier_test": "medium",
 }
 
 TEST_DEPS = [
@@ -81,81 +74,170 @@ TEST_DEPS = [
     "//qtox:res_lib",
     "//qtox/src",
     "//qtox/src:core",
+    "//qtox/src:shared",
     "//qtox/util",
-    "@qt//:qt_core",
-    "@qt//:qt_gui",
-    "@qt//:qt_network",
-    "@qt//:qt_widgets",
+    "@rules_qt//:qt_core",
+    "@rules_qt//:qt_gui",
+    "@rules_qt//:qt_network",
+    "@rules_qt//:qt_test",
+    "@rules_qt//:qt_widgets",
 ]
 
-[qt_test(
+[qt_cc_test(
     name = src[src.rindex("/") + 1:-4],
+    # "medium" for most: they take a second or two alone, but more than the 5 of
+    # "small" when every test runs at once.
     size = TEST_SIZES.get(
         src[src.rindex("/") + 1:-4],
-        "small",
+        "medium",
     ),
-    src = src,
+    srcs = [src],
     copts = COPTS,
+    env = TEST_ENV,
+    moc_srcs = [src],
     mocopts = ["-Iqtox"],
-    tags = ["ui"] if src[src.rindex("/") + 1:-4] in UI_TESTS else [],
+    tags = ["qt"] + (["ui"] if src[src.rindex("/") + 1:-4] in UI_TESTS else []),
     deps = TEST_DEPS,
 ) for src in glob(
     ["**/*_test.cpp"],
     exclude = [
+        "audio/voicegate_test.cpp",
         "model/exiftransform_test.cpp",
         "persistence/dbschema_test.cpp",
         "platform/desktopnotifybackend_test.cpp",
         "platform/stacktrace_test.cpp",
+        "video/framerotation_test.cpp",
         "video/videoframe_test.cpp",
         "chatlog/text_test.cpp",
         "**/*_fuzz_test.cpp",
+        "qml/**",
     ],
 )]
 
-qt_test(
+cc_library(
+    name = "qml_testservice",
+    testonly = True,
+    hdrs = ["qml/testservice.h"],
+    tags = ["qt"],
+    deps = ["//qtox/src:qml"],
+)
+
+# The QML user interface's. Not the lint's test: it needs qmllint and our plugin.
+[qt_cc_test(
+    name = name,
+    size = size,
+    srcs = ["qml/%s.cpp" % name],
+    copts = COPTS + [
+        "-Iqtox/src/qml",
+        "-I$(GENDIR)/qtox/src/qml",
+        # Qt's repc writes "using namespace" into the headers it generates.
+        "-Wno-header-hygiene",
+    ],
+    env = TEST_ENV,
+    moc_srcs = ["qml/%s.cpp" % name],
+    mocopts = ["-Iqtox"],
+    tags = ["qt"],
+    deps = [
+        ":mock",
+        ":qml_testservice",
+        "//c-toxcore",
+        "//qtox:res_lib",
+        "//qtox/src:core",
+        "//qtox/src:qml",
+        "//qtox/src:shared",
+        "//qtox/util",
+        "@rules_qt//:qt_core",
+        "@rules_qt//:qt_gui",
+        "@rules_qt//:qt_network",
+        "@rules_qt//:qt_qml",
+        "@rules_qt//:qt_quick",
+        "@rules_qt//:qt_quick_controls2",
+        "@rules_qt//:qt_remote_objects",
+        "@rules_qt//:qt_test",
+    ],
+) for name, size in {
+    # 14 seconds alone, over the 30 of "medium" when every test runs at once.
+    "pages_test": "large",
+    # About 2 minutes: it logs in several times and waits for real Tox friends.
+    "toxservice_test": "enormous",
+}.items()]
+
+qt_cc_test(
     name = "desktopnotifybackend_test",
     size = "small",
-    src = "platform/desktopnotifybackend_test.cpp",
+    srcs = ["platform/desktopnotifybackend_test.cpp"],
     copts = COPTS,
+    env = TEST_ENV,
+    moc_srcs = ["platform/desktopnotifybackend_test.cpp"],
     mocopts = ["-Iqtox"],
+    tags = ["qt"],
     deps = [
         "//qtox/src",
-        "@qt//:qt_core",
-        "@qt//:qt_dbus",
-        "@qt//:qt_gui",
-        "@qt//:qt_widgets",
+        "//qtox/src:shared",
+        "@rules_qt//:qt_core",
+        "@rules_qt//:qt_dbus",
+        "@rules_qt//:qt_gui",
+        "@rules_qt//:qt_test",
+        "@rules_qt//:qt_widgets",
     ],
 )
 
-qt_test(
+qt_cc_test(
     name = "text_test",
     size = "small",
-    src = "chatlog/text_test.cpp",
+    srcs = ["chatlog/text_test.cpp"],
     copts = COPTS,
+    env = TEST_ENV,
+    moc_srcs = ["chatlog/text_test.cpp"],
     mocopts = ["-Iqtox"],
+    tags = ["qt"],
     deps = [
         ":dbutility",
         ":mock",
         "//qtox:res_lib",
         "//qtox/src",
+        "//qtox/src:shared",
         "//qtox/util",
-        "@qt//:qt_core",
-        "@qt//:qt_gui",
-        "@qt//:qt_widgets",
+        "@rules_qt//:qt_core",
+        "@rules_qt//:qt_gui",
+        "@rules_qt//:qt_test",
+        "@rules_qt//:qt_widgets",
     ],
 )
 
-qt_test(
+qt_cc_test(
+    name = "framerotation_test",
+    size = "small",
+    srcs = ["video/framerotation_test.cpp"],
+    copts = COPTS,
+    env = TEST_ENV,
+    moc_srcs = ["video/framerotation_test.cpp"],
+    mocopts = ["-Iqtox"],
+    tags = ["qt"],
+    deps = [
+        "//qtox/src:shared",
+        "@ffmpeg",
+        "@rules_qt//:qt_core",
+        "@rules_qt//:qt_test",
+    ],
+)
+
+qt_cc_test(
     name = "videoframe_test",
     size = "small",
-    src = "video/videoframe_test.cpp",
+    srcs = ["video/videoframe_test.cpp"],
     copts = COPTS,
+    env = TEST_ENV,
+    moc_srcs = ["video/videoframe_test.cpp"],
     mocopts = ["-Iqtox"],
+    tags = ["qt"],
     deps = [
         "//qtox/src",
+        "//qtox/src:shared",
         "@ffmpeg",
-        "@qt//:qt_concurrent",
-        "@qt//:qt_core",
+        "@rules_qt//:qt_concurrent",
+        "@rules_qt//:qt_core",
+        "@rules_qt//:qt_test",
     ],
 )
 
@@ -170,41 +252,70 @@ cc_fuzz_test(
     deps = ["//qtox/src:serialize"],
 )
 
-qt_test(
+qt_cc_test(
+    name = "voicegate_test",
+    size = "small",
+    srcs = ["audio/voicegate_test.cpp"],
+    copts = COPTS,
+    env = TEST_ENV,
+    moc_srcs = ["audio/voicegate_test.cpp"],
+    mocopts = ["-Iqtox"],
+    tags = ["qt"],
+    deps = [
+        "//qtox/audio",
+        "@rules_qt//:qt_core",
+        "@rules_qt//:qt_test",
+    ],
+)
+
+qt_cc_test(
     name = "exiftransform_test",
     size = "small",
-    src = "model/exiftransform_test.cpp",
+    srcs = ["model/exiftransform_test.cpp"],
     copts = COPTS,
+    env = TEST_ENV,
+    moc_srcs = ["model/exiftransform_test.cpp"],
     mocopts = ["-Iqtox"],
+    tags = ["qt"],
     deps = [
         "//qtox/src:exiftransform",
-        "@qt//:qt_gui",
+        "@rules_qt//:qt_gui",
+        "@rules_qt//:qt_test",
     ],
 )
 
-qt_test(
+qt_cc_test(
     name = "stacktrace_test",
     size = "small",
-    src = "platform/stacktrace_test.cpp",
+    srcs = ["platform/stacktrace_test.cpp"],
     copts = COPTS,
+    env = TEST_ENV,
+    moc_srcs = ["platform/stacktrace_test.cpp"],
     mocopts = ["-Iqtox"],
+    tags = ["qt"],
     deps = [
         "//qtox/src:stacktrace",
-        "@qt//:qt_core",
+        "@rules_qt//:qt_core",
+        "@rules_qt//:qt_test",
     ],
 )
 
-qt_test(
+qt_cc_test(
     name = "dbschema_test",
     size = "medium",
-    src = "persistence/dbschema_test.cpp",
+    srcs = ["persistence/dbschema_test.cpp"],
     copts = COPTS,
+    env = TEST_ENV,
+    moc_srcs = ["persistence/dbschema_test.cpp"],
     mocopts = ["-Iqtox"],
+    tags = ["qt"],
     deps = [
         ":dbutility",
         "//qtox/src",
         "//qtox/src:core",
-        "@qt//:qt_core",
+        "//qtox/src:shared",
+        "@rules_qt//:qt_core",
+        "@rules_qt//:qt_test",
     ],
 )
 
