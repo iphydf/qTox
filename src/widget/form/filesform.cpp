@@ -8,10 +8,10 @@
 #include "src/core/corefile.h"
 #include "src/core/toxfile.h"
 #include "src/friendlist.h"
+#include "src/model/imessageboxmanager.h"
+#include "src/translator.h"
 #include "src/widget/contentlayout.h"
 #include "src/widget/style.h"
-#include "src/widget/tool/imessageboxmanager.h"
-#include "src/widget/translator.h"
 #include "src/widget/widget.h"
 #include "util/display.h"
 
@@ -101,11 +101,9 @@ bool shouldProcessFileKind(uint8_t inKind)
 
     switch (kind) {
     case TOX_FILE_KIND_DATA:
-#if TOX_VERSION_IS_API_COMPATIBLE(0, 2, 22)
     case TOX_FILE_KIND_STICKER:
     case TOX_FILE_KIND_SHA1:
     case TOX_FILE_KIND_SHA256:
-#endif
         return true;
     // Avatar sharing should be seamless, the user does not need to see
     // these in their file transfer list.
