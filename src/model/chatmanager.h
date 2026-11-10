@@ -22,6 +22,7 @@
 
 class ChatHistory;
 class Conference;
+class Chat;
 class ConferenceList;
 class ConferenceRoom;
 class Core;
@@ -46,6 +47,8 @@ public:
                 IDialogsManager* dialogsManager, QObject* parent = nullptr);
 
     void connectToCore(Core& core);
+    /** Set the dialogs manager for chat prompts before opening any chat. */
+    void setDialogsManager(IDialogsManager* dialogsManager);
 
     FriendMessageDispatcher* getFriendDispatcher(const ToxPk& friendPk) const;
     ChatHistory* getFriendChatLog(const ToxPk& friendPk) const;
@@ -56,6 +59,18 @@ public:
     GroupMessageDispatcher* getGroupDispatcher(const GroupId& groupId) const;
     IChatLog* getGroupChatLog(const GroupId& groupId) const;
     std::shared_ptr<GroupRoom> getGroupRoom(const GroupId& groupId) const;
+
+    /** Return the chat log or message dispatcher (nullptr if the chat is unknown). */
+    IChatLog* getChatLog(const Chat& chat) const;
+    IMessageDispatcher* getDispatcher(const Chat& chat) const;
+    /**
+     * Remove and delete a chat. Destroy all UI views and message references first. @param
+     * leave Also notify Tox to remove the friend or leave the conference/group. If false,
+     * clear only local chat state (like on logout).
+     */
+    void removeChat(Chat& chat, bool leave);
+    /** Clear the chat history. @return False if history is disabled. */
+    bool removeHistory(const Chat& chat);
 
     MessageProcessor::SharedParams& getSharedMessageProcessorParams();
 
@@ -80,6 +95,12 @@ signals:
                     std::shared_ptr<GroupMessageDispatcher> dispatcher,
                     std::shared_ptr<IChatLog> chatLog);
     void groupRemoved(const GroupId& groupId);
+    /**
+     * Emit when a chat receives a message. @p notify is true if the user should be notified.
+     * In conferences and groups this requires a mention or private message unless
+     * notifications for all messages are enabled.
+     */
+    void messageReceived(Chat& chat, const ToxPk& sender, const Message& message, bool notify);
 
 private slots:
     void onFriendAdded(uint32_t friendId, const ToxPk& friendPk);
@@ -104,7 +125,7 @@ private slots:
     void onGroupPrivateMessageReceived(uint32_t groupNumber, const ToxPk& sender,
                                        const QString& message, bool isAction);
     void onEmptyGroupCreated(uint32_t groupNumber, const GroupId& groupId, const QString& groupName);
-    void onGroupJoined(uint32_t groupNumber, const GroupId& groupId);
+    void onGroupJoined(uint32_t groupNumber, const GroupId& groupId, const QByteArray& password);
     void onGroupPeerJoined(uint32_t groupNumber, const ToxPk& peer, const QString& name,
                            GroupRole role, Status::Status status);
     void onGroupPeerExited(uint32_t groupNumber, const ToxPk& peer);

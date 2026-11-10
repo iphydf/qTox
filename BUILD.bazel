@@ -1,6 +1,6 @@
 load("@rules_cc//cc:defs.bzl", "cc_library")
+load("@rules_qt//:qt.bzl", "qt_cc_binary", "qt_resource_via_qrc", "qt_translations")
 load("//third_party/python:build_defs.bzl", "mypy_test")
-load("//third_party/qt:build_defs.bzl", "qt_binary", "qt_lconvert", "qt_rcc")
 load("//tools/project:build_defs.bzl", "project")
 
 project(license = "gpl3-https")
@@ -12,7 +12,7 @@ mypy_test(
     deps = ["@typeshed//:requests"],
 )
 
-qt_lconvert(
+qt_translations(
     name = "qtox_qms",
     srcs = glob(["translations/*.ts"]),
     tags = ["qt"],
@@ -26,40 +26,57 @@ genrule(
     tags = ["qt"],
 )
 
-qt_rcc(
+qt_resource_via_qrc(
     name = "translations",
-    srcs = [":translations_qrc"],
-    data = [":qtox_qms"],
+    files = [":qtox_qms"],
+    qrc_file = ":translations_qrc",
+    resource_name = "translations",
     tags = ["qt"],
 )
 
-qt_rcc(
+qt_resource_via_qrc(
     name = "res",
-    srcs = ["res.qrc"] + glob(["smileys/*/emoticons.qrc"]),
-    data = glob([
+    files = glob([
         "img/**/*",
         "res/**/*",
-        "smileys/*/*.png",
-        "smileys/*/*.svg",
-        "smileys/*/*.xml",
         "themes/**/*",
     ]),
+    qrc_file = "res.qrc",
+    resource_name = "res",
     tags = ["qt"],
 )
+
+SMILEY_PACKS = [qrc.split("/")[1] for qrc in glob(["smileys/*/emoticons.qrc"])]
+
+[qt_resource_via_qrc(
+    name = "smileys_" + pack,
+    files = glob(
+        [
+            "smileys/%s/*.png" % pack,
+            "smileys/%s/*.svg" % pack,
+            "smileys/%s/*.xml" % pack,
+        ],
+        allow_empty = True,
+    ),
+    qrc_file = "smileys/%s/emoticons.qrc" % pack,
+    tags = ["qt"],
+) for pack in SMILEY_PACKS]
 
 cc_library(
     name = "res_lib",
-    srcs = [
-        ":res",
-        ":translations",
-    ],
     tags = ["qt"],
     visibility = ["//qtox:__subpackages__"],
-    alwayslink = True,
+    deps = [
+        ":res",
+        ":translations",
+    ] + [":smileys_" + pack for pack in SMILEY_PACKS],
 )
 
-qt_binary(
+qt_cc_binary(
     name = "qtox",
+    srcs = [],
+    data = ["@openssl.out//:lib"],
+    tags = ["qt"],
     visibility = ["//qtox:__subpackages__"],
     deps = ["//qtox/src:main"],
 )

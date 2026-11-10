@@ -1,46 +1,31 @@
-load("@rules_cc//cc:defs.bzl", "cc_library")
-load("//third_party/qt:build_defs.bzl", "qt_moc", "qt_rcc")
+load("@rules_qt//:qt.bzl", "qt_cc_library", "qt_resource_via_qrc")
 
-qt_moc(
-    name = "audio_moc",
-    srcs = [
-        "include/audio/iaudiocontrol.h",
-        "include/audio/iaudiosource.h",
-        "src/backend/alsink.h",
-        "src/backend/alsource.h",
-        "src/backend/openal.h",
-    ],
-    hdrs = glob(["**/*.h"]),
-    mocopts = ["-Iqtox/audio/include"],
-    tags = ["qt"],
-    deps = ["//qtox/util"],
-)
+# The headers with classes for moc.
+AUDIO_MOC_HDRS = [
+    "include/audio/iaudiocontrol.h",
+    "include/audio/iaudiosource.h",
+    "src/backend/alsink.h",
+    "src/backend/alsource.h",
+    "src/backend/openal.h",
+]
 
-qt_rcc(
-    name = "audio_res",
-    srcs = ["resources/audio_res.qrc"],
-    data = glob(["resources/*.pcm"]),
-    tags = ["qt"],
-)
-
-cc_library(
+qt_resource_via_qrc(
     name = "audio_res_lib",
-    srcs = [":audio_res"],
+    files = glob(["resources/*.pcm"]),
+    qrc_file = "resources/audio_res.qrc",
+    resource_name = "audio_res",
     tags = ["qt"],
     visibility = ["//qtox:__subpackages__"],
-    alwayslink = True,
 )
 
-cc_library(
+qt_cc_library(
     name = "audio",
-    srcs = [
-        ":audio_moc",
-    ] + glob(
+    srcs = glob(
         [
             "src/**/*.cpp",
         ],
     ),
-    hdrs = glob(["**/*.h"]),
+    hdrs = AUDIO_MOC_HDRS,
     copts = ["-Iqtox"] + select({
         "//tools/config:freebsd": [],
         "//tools/config:linux": ["-fPIC"],
@@ -54,12 +39,17 @@ cc_library(
         "UPDATE_CHECK_ENABLED",
     ],
     includes = ["include"],
+    mocopts = ["-Iqtox/audio/include"],
+    normal_hdrs = glob(
+        ["**/*.h"],
+        exclude = AUDIO_MOC_HDRS,
+    ),
     tags = ["qt"],
     visibility = ["//qtox:__subpackages__"],
     deps = [
         ":audio_res_lib",
         "//qtox/util",
         "@openal",
-        "@qt//:qt_core",
+        "@rules_qt//:qt_core",
     ],
 )
