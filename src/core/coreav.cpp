@@ -254,6 +254,10 @@ bool CoreAV::answerCall(uint32_t friendNum, bool video)
     const uint32_t videoBitrate = video ? VIDEO_DEFAULT_BITRATE : 0;
     if (toxav_answer(toxav.get(), friendNum, audioSettings.getAudioBitrate(), videoBitrate, &err)) {
         it->second->setActive(true);
+        // Enable the camera once the call is answered with video.
+        if (video) {
+            it->second->sendVideo();
+        }
         return true;
     }
     qWarning() << "Failed to answer call with error" << err;
@@ -287,6 +291,9 @@ bool CoreAV::startCall(uint32_t friendNum, bool video)
     assert(audio != nullptr);
     ToxFriendCallPtr call =
         std::make_unique<ToxFriendCall>(friendNum, video, *this, *audio, cameraSource);
+    if (video) {
+        call->sendVideo();
+    }
     // Call object must be owned by this thread or there will be locking problems with Audio
     call->moveToThread(thread());
     assert(call != nullptr);
@@ -335,8 +342,7 @@ void CoreAV::timeoutCall(uint32_t friendNum)
  * @param rate Audio sampling rate used in this frame.
  * @return False only on error, but not if there's nothing to send.
  */
-bool CoreAV::sendCallAudio(uint32_t callId, const int16_t* pcm, size_t samples, uint8_t chans,
-                           uint32_t rate) const
+bool CoreAV::sendCallAudio(uint32_t callId, const QList<int16_t>& pcm, uint8_t chans, uint32_t rate) const
 {
     const QReadLocker locker{&callsLock};
 
@@ -356,7 +362,8 @@ bool CoreAV::sendCallAudio(uint32_t callId, const int16_t* pcm, size_t samples, 
     Toxav_Err_Send_Frame err;
     int retries = 0;
     do {
-        if (!toxav_audio_send_frame(toxav.get(), callId, pcm, samples, chans, rate, &err)) {
+        if (!toxav_audio_send_frame(toxav.get(), callId, pcm.constData(), pcm.size() / chans, chans,
+                                    rate, &err)) {
             if (err == TOXAV_ERR_SEND_FRAME_SYNC) {
                 ++retries;
                 QThread::usleep(500);
@@ -387,7 +394,7 @@ void CoreAV::sendCallVideo(uint32_t callId, std::shared_ptr<VideoFrame> vframe)
 
         ToxFriendCall& call = *it->second;
 
-        if (!call.getVideoEnabled() || !call.isActive()
+        if (!call.isSendingVideo() || !call.isActive()
             || ((call.getState() & TOXAV_FRIEND_CALL_STATE_ACCEPTING_V) == 0)) {
             return;
         }
@@ -540,7 +547,7 @@ bool CoreAV::isAnyCallActive() const
  * @param friendNum Id of friend in call list.
  * @return Video surface to show
  */
-VideoSource* CoreAV::getVideoSourceFromCall(int friendNum) const
+std::shared_ptr<VideoSource> CoreAV::getVideoSourceFromCall(int friendNum) const
 {
     const QReadLocker locker{&callsLock};
 
@@ -594,8 +601,8 @@ void CoreAV::leaveConferenceCall(int conferenceNum)
     conferenceCalls.erase(conferenceNum);
 }
 
-bool CoreAV::sendConferenceCallAudio(int conferenceNum, const int16_t* pcm, size_t samples,
-                                     uint8_t chans, uint32_t rate) const
+bool CoreAV::sendConferenceCallAudio(int conferenceNum, const QList<int16_t>& pcm, uint8_t chans,
+                                     uint32_t rate) const
 {
     const QReadLocker locker{&callsLock};
 
@@ -608,7 +615,8 @@ bool CoreAV::sendConferenceCallAudio(int conferenceNum, const int16_t* pcm, size
         return true;
     }
 
-    if (toxav_group_send_audio(toxav_get_tox(toxav.get()), conferenceNum, pcm, samples, chans, rate)
+    if (toxav_group_send_audio(toxav_get_tox(toxav.get()), conferenceNum, pcm.constData(),
+                               pcm.size() / chans, chans, rate)
         != 0)
         qDebug() << "toxav_group_send_audio error";
 
@@ -738,6 +746,7 @@ void CoreAV::sendNoVideo()
 
 void CoreAV::callCallback(ToxAV* toxav, uint32_t friendNum, bool audio, bool video, void* vSelf)
 {
+    std::ignore = toxav;
     auto* self = static_cast<CoreAV*>(vSelf);
 
     QWriteLocker locker{&self->callsLock};
@@ -753,9 +762,16 @@ void CoreAV::callCallback(ToxAV* toxav, uint32_t friendNum, bool audio, bool vid
     auto it = self->calls.emplace(friendNum, std::move(call));
     if (!it.second) {
         qWarning() << QString("Rejecting call invite from %1, we're already in that call!").arg(friendNum);
-        Toxav_Err_Call_Control err;
-        toxav_call_control(toxav, friendNum, TOXAV_CALL_CONTROL_CANCEL, &err);
-        PARSE_ERR(err);
+        // We can't hang up inside a toxav callback.
+        QMetaObject::invokeMethod(
+            self,
+            [self, friendNum] {
+                const QMutexLocker<QRecursiveMutex> coreLocker{&self->coreLock};
+                Toxav_Err_Call_Control err;
+                toxav_call_control(self->toxav.get(), friendNum, TOXAV_CALL_CONTROL_CANCEL, &err);
+                PARSE_ERR(err);
+            },
+            Qt::QueuedConnection);
         return;
     }
     qDebug() << "Received call invite from" << friendNum;
@@ -909,7 +925,7 @@ void CoreAV::videoFrameCallback(ToxAV* toxAV, uint32_t friendNum, uint16_t w, ui
         return;
     }
 
-    CoreVideoSource* videoSource = it->second->getVideoSource();
+    CoreVideoSource* videoSource = it->second->getVideoSource().get();
     if (videoSource == nullptr) {
         return;
     }

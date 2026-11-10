@@ -3,7 +3,7 @@
  * Copyright © 2024-2026 The TokTok team.
  */
 
-#include "src/chatlog/textformatter.h"
+#include "src/model/textformatter.h"
 
 #include <QString>
 #include <QtTest/QtTest>
@@ -434,6 +434,7 @@ private slots:
     void postNullTagsHtml();
     void postNullTagsPlain();
     void urlTest();
+    void quote();
 
 private:
     const MarkdownFunction markdownFunction = TextFormatter::applyMarkdown;
@@ -538,6 +539,14 @@ void TestTextFormatter::postNullTagsHtml()
 void TestTextFormatter::postNullTagsPlain()
 {
     postNullCasesTest(POST_NULL_PLAIN_CASE, false);
+}
+
+void TestTextFormatter::quote()
+{
+    QCOMPARE(TextFormatter::quote(QStringLiteral("hi")), QStringLiteral("> hi\n"));
+    // Every kind of line break starts a quoted line.
+    QCOMPARE(TextFormatter::quote(QStringLiteral("a\r\nb\rc\nd\u2028e")),
+             QStringLiteral("> a\n> b\n> c\n> d\n> e\n"));
 }
 
 QTEST_GUILESS_MAIN(TestTextFormatter)

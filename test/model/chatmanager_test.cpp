@@ -162,7 +162,7 @@ void TestChatManager::loadedGroupHasAliasAndNickname()
         connect(group, &Group::titleChanged, this, [&changes] { ++changes; });
         connect(group, &Group::peerNameChanged, this, [&changes] { ++changes; });
     });
-    emit core->groupJoined(number, groupId);
+    emit core->groupJoined(number, groupId, {});
     QCOMPARE(groupList.findGroup(groupId)->getDisplayedName(), QString("alias"));
     QCOMPARE(core->getGroupSelfName(number), QString("nick"));
 
@@ -191,7 +191,7 @@ void TestChatManager::loadedGroupHasRoleAndStatus()
         role = group->getPeerRole(group->getSelfPeerPk());
         status = group->getGroupStatus();
     });
-    emit core->groupJoined(number, core->getGroupPersistentId(number));
+    emit core->groupJoined(number, core->getGroupPersistentId(number), {});
 
     QCOMPARE(role, GroupRole::Founder);
     QCOMPARE(status, Status::Status::Away);

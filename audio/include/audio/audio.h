@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include <functional>
 #include <memory>
 
 class IAudioControl;
@@ -13,5 +14,9 @@ class IAudioSettings;
 class Audio
 {
 public:
+    using Factory = std::function<std::unique_ptr<IAudioControl>(IAudioSettings&)>;
+
     static std::unique_ptr<IAudioControl> makeAudio(IAudioSettings& settings);
+    static void setFactory(Factory factory);
+    static void setDefaultFactory(Factory factory);
 };

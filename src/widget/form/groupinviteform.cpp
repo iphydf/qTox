@@ -8,9 +8,9 @@
 #include "src/core/groupid.h"
 #include "src/model/groupinvite.h"
 #include "src/persistence/settings.h"
+#include "src/translator.h"
 #include "src/widget/contentlayout.h"
 #include "src/widget/form/groupinvitewidget.h"
-#include "src/widget/translator.h"
 
 #include <QGroupBox>
 #include <QInputDialog>
@@ -18,7 +18,6 @@
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QPushButton>
-#include <QRegularExpression>
 #include <QScrollArea>
 #include <QVBoxLayout>
 #include <QWindow>
@@ -63,11 +62,8 @@ GroupInviteForm::GroupInviteForm(Settings& settings_, Core& core_)
                                   QString(), &ok);
         if (ok) {
             if (!chatIdHex.isEmpty()) {
-                const QString clean = chatIdHex.trimmed();
-                // fromHex skips characters that aren't hex.
-                static const QRegularExpression groupIdRegEx{
-                    QStringLiteral("^[A-Fa-f0-9]{%1}$").arg(GroupId::size * 2)};
-                if (!groupIdRegEx.match(clean).hasMatch()) {
+                const GroupId groupId = GroupId::fromString(chatIdHex.trimmed());
+                if (groupId.isEmpty()) {
                     QMessageBox::warning(this, tr("Join group by ID"),
                                          tr("Invalid group ID. Expected 64 hex characters."));
                     return;
@@ -79,11 +75,7 @@ GroupInviteForm::GroupInviteForm(Settings& settings_, Core& core_)
                 if (!okPassword) {
                     return;
                 }
-                const QByteArray passwordBytes = password.toUtf8();
-                const GroupId groupId(QByteArray::fromHex(clean.toLatin1()));
-                if (core.joinGroup(groupId, passwordBytes) >= 0 && !passwordBytes.isEmpty()) {
-                    settings.setGroupPassword(groupId.toString(), passwordBytes);
-                }
+                core.joinGroup(groupId, password.toUtf8());
             } else {
                 QMessageBox::warning(this, tr("Join group by ID"), tr("Group ID cannot be empty."));
                 return;
@@ -152,20 +144,14 @@ void GroupInviteForm::show(ContentLayout* contentLayout)
  */
 bool GroupInviteForm::addGroupInvite(const GroupInvite& inviteInfo)
 {
-    // supress duplicate invite messages
-    for (GroupInviteWidget* existing : invites) {
-        const GroupInvite& existingInvite = existing->getInviteInfo();
-        if (existingInvite.getFriendId() == inviteInfo.getFriendId()
-            && existingInvite.getInviteData() == inviteInfo.getInviteData()) {
-            return false;
-        }
-    }
-
     auto* widget = new GroupInviteWidget(this, inviteInfo, settings, core);
     scroll->widget()->layout()->addWidget(widget);
     invites.append(widget);
     connect(widget, &GroupInviteWidget::accepted, this, &GroupInviteForm::groupInviteAccepted);
-    connect(widget, &GroupInviteWidget::rejected, this, &GroupInviteForm::removeGroupInvite);
+    connect(widget, &GroupInviteWidget::rejected, this, [this](const GroupInvite& inviteInfo_) {
+        removeGroupInvite(inviteInfo_);
+        emit groupInviteRejected(inviteInfo_);
+    });
     if (isVisible()) {
         emit groupInvitesSeen();
         return false;

@@ -1,0 +1,59 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright © 2026 The TokTok team.
+
+#include <QByteArray>
+#include <QString>
+#include <QStringList>
+
+// Android platform services hosted by :tox for an out-of-process Tox service
+// (such as a Fil-C binary).
+class PlatformHost
+{
+    // Available cameras as alternating (deviceId, description) entries.
+    PROP(QStringList cameraDevices READONLY);
+    // Supported modes as "deviceId:widthxheight@fps" entries.
+    PROP(QStringList cameraModes READONLY);
+    // Whether audio output is available on the host.
+    PROP(bool audioOutputReady READONLY);
+
+    // Notifications (INotifier -> AndroidNotifier).
+    SLOT(void showNotification(const QString& tag, const QString& title, const QString& message,
+                               const QByteArray& pngIcon, int actions));
+    SLOT(void cancelNotification(const QString& tag));
+    SLOT(void showStatus(const QString& status));
+    SLOT(void setRecording(bool microphone, bool camera));
+    SIGNAL(notificationReplied(const QString& tag, const QString& text));
+    SIGNAL(notificationDeclined(const QString& tag));
+    SIGNAL(notificationOpened());
+
+    // Call audio routing (CallAudio).
+    SLOT(void setInCall(bool inCall));
+    SLOT(void setLoudspeaker(bool on));
+
+    // Audio playback and capture (IAudioControl -> AndroidAudio).
+    SLOT(void setAudioOutputVolume(double volume));
+    SLOT(void setAudioInputGain(double dB));
+    SLOT(void setAudioInputThreshold(double normalizedThreshold));
+    SLOT(void openAudioSink(int sinkId));
+    SLOT(void closeAudioSink(int sinkId));
+    SLOT(void playAudioBuffer(int sinkId, const QByteArray& pcm, int samples, int channels,
+                              int sampleRate));
+    SLOT(void playMono16Sound(int sinkId, int sound));
+    SLOT(void startAudioLoop(int sinkId));
+    SLOT(void stopAudioLoop(int sinkId));
+    SLOT(void setAudioInputActive(bool active));
+    SIGNAL(audioSinkFinished(int sinkId));
+    SIGNAL(audioSinkInvalidated(int sinkId));
+    SIGNAL(audioFrameAvailable(const QByteArray& pcm, int sampleCount, int channels, int sampleRate));
+    SIGNAL(audioVolumeAvailable(double volume));
+    SIGNAL(audioInputInvalidated());
+
+    // Camera capture (CameraDevice / Camera2 NDK -> JPEG frames).
+    SLOT(void openCamera(const QString& deviceName, int width, int height, double fps));
+    SLOT(void closeCamera());
+    SIGNAL(cameraFrame(const QByteArray& jpeg));
+    SIGNAL(cameraFailed());
+
+    // System DNS lookup (Bionic QHostInfo).
+    SLOT(QStringList resolveHost(const QString& hostName));
+};

@@ -15,8 +15,10 @@
 #include "src/model/conference.h"
 #include "src/model/friend.h"
 #include "src/model/group.h"
+#include "src/model/textformatter.h"
 #include "src/persistence/settings.h"
 #include "src/persistence/smileypack.h"
+#include "src/translator.h"
 #include "src/widget/chatformheader.h"
 #include "src/widget/contentdialog.h"
 #include "src/widget/contentlayout.h"
@@ -27,7 +29,6 @@
 #include "src/widget/style.h"
 #include "src/widget/tool/chattextedit.h"
 #include "src/widget/tool/flyoutoverlaywidget.h"
-#include "src/widget/translator.h"
 #include "src/widget/widget.h"
 
 #include <QClipboard>
@@ -35,7 +36,6 @@
 #include <QKeyEvent>
 #include <QMessageBox>
 #include <QPointer>
-#include <QRegularExpression>
 #include <QStringBuilder>
 #include <QtGlobal>
 
@@ -134,8 +134,6 @@ GenericChatForm::GenericChatForm(const Core& core_, const Chat* chat, IChatLog& 
                                  QWidget* parent_)
     : QWidget(parent_, Qt::Window)
     , core{core_}
-    , audioInputFlag(false)
-    , audioOutputFlag(false)
     , chatLog(chatLog_)
     , messageDispatcher(messageDispatcher_)
     , smileyPack{smileyPack_}
@@ -452,21 +450,15 @@ void GenericChatForm::onChatContextMenuRequested(QPoint pos)
 
 void GenericChatForm::onSendTriggered()
 {
-    auto msg = msgEdit->toPlainText();
-
-    const bool isAction = msg.startsWith(ChatForm::ACTION_PREFIX, Qt::CaseInsensitive);
-    if (isAction) {
-        msg.remove(0, ChatForm::ACTION_PREFIX.length());
-    }
-
-    if (msg.isEmpty()) {
+    const std::optional<Message> message = Message::typed(msgEdit->toPlainText());
+    if (!message) {
         return;
     }
 
-    msgEdit->setLastMessage(msg);
+    msgEdit->setLastMessage(message->content);
     msgEdit->clear();
 
-    messageDispatcher.sendMessage(isAction, msg);
+    messageDispatcher.sendMessage(message->isAction, message->content);
 }
 
 
@@ -651,17 +643,7 @@ void GenericChatForm::quoteSelectedText()
     if (selectedText.isEmpty())
         return;
 
-    // forming pretty quote text
-    // 1. insert "> " to the begining of quote;
-    // 2. replace all possible line terminators with "\n> ";
-    // 3. append new line to the end of quote.
-    QString quote = selectedText;
-
-    quote.insert(0, "> ");
-    quote.replace(QRegularExpression(QString("\r\n|[\r\n\u2028\u2029]")), QString("\n> "));
-    quote.append("\n");
-
-    msgEdit->append(quote);
+    msgEdit->append(TextFormatter::quote(selectedText));
 }
 
 /**

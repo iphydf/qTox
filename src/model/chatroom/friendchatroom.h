@@ -7,6 +7,7 @@
 
 #include <QObject>
 #include <QString>
+#include <QTimer>
 #include <QVector>
 
 class Chat;
@@ -73,6 +74,11 @@ public slots:
     QVector<CircleToDisplay> getOtherCircles() const;
 
     void resetEventFlags();
+    /**
+     * Update the friend draft state. Send typing notifications while the draft is non-empty
+     * unless disabled in settings.
+     */
+    void setDraftHasText(bool hasText);
 
     bool possibleToOpenInNewWindow() const;
     bool canBeRemovedFromWindow() const;
@@ -84,6 +90,9 @@ signals:
 
 private:
     bool active{false};
+    // Whether the friend sees the user typing.
+    bool typing{false};
+    QTimer typingTimer;
     Friend* frnd{nullptr};
     IDialogsManager* dialogsManager{nullptr};
     Core& core;

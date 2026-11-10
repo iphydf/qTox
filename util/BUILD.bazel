@@ -9,7 +9,7 @@ cc_library(
     visibility = ["//qtox:__subpackages__"],
     deps = [
         "//c-toxcore",
-        "@qt//:qt_core",
-        "@qt//:qt_network",
+        "@rules_qt//:qt_core",
+        "@rules_qt//:qt_network",
     ],
 )

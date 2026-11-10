@@ -11,6 +11,7 @@
 #include <QRegularExpression>
 #include <QString>
 
+#include <optional>
 #include <vector>
 
 class Friend;
@@ -35,6 +36,9 @@ struct MessageMetadata
 
 struct Message
 {
+    /** Typed in front of a message to send it as an action. */
+    static const QString ACTION_PREFIX;
+
     bool isAction{false};
     QString content;
     QDateTime timestamp;
@@ -43,6 +47,14 @@ struct Message
     QString recipientName{};
     // Our name in the group. Empty in other chats, where it's the profile name.
     QString senderName{};
+
+    bool mentionsSelf() const;
+
+    /**
+     * @brief Parse user input into an outgoing message. @return std::nullopt if
+     * @p text is empty.
+     */
+    static std::optional<Message> typed(const QString& text);
 };
 
 

@@ -72,7 +72,7 @@ std::unique_ptr<ToxOptions> ToxOptions::makeToxOptions(const QByteArray& savedat
     const QString proxyAddr = s.getProxyAddr();
 
     // We also need to resolve it here, because toxcore possibly can't do DNS resolution.
-    const QHostInfo hostInfo = QHostInfo::fromName(proxyAddr);
+    const QHostInfo hostInfo = NetworkUtil::lookupHost(proxyAddr);
     if (hostInfo.error() != QHostInfo::NoError) {
         qWarning() << "Failed to resolve proxy address" << proxyAddr
                    << "Error:" << hostInfo.errorString();

@@ -1,6 +1,8 @@
-load("@rules_cc//cc:defs.bzl", "cc_library")
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
+load("@rules_qt//:qt.bzl", "qt_cc_binary", "qt_resource_via_qrc", "qt_translations")
 load("//third_party/python:build_defs.bzl", "mypy_test")
-load("//third_party/qt:build_defs.bzl", "qt_binary", "qt_lconvert", "qt_rcc")
+load("//third_party/qt:android_bundle.bzl", "qt_android_apk")
+load("//tools/app:defs.bzl", "app")
 load("//tools/project:build_defs.bzl", "project")
 
 project(license = "gpl3-https")
@@ -12,12 +14,14 @@ mypy_test(
     deps = ["@typeshed//:requests"],
 )
 
-qt_lconvert(
+qt_translations(
     name = "qtox_qms",
     srcs = glob(["translations/*.ts"]),
     tags = ["qt"],
 )
 
+# Copy translations.qrc next to the generated .qm files in $(GENDIR) so rcc
+# resolves their relative paths.
 genrule(
     name = "translations_qrc",
     srcs = ["translations/translations.qrc"],
@@ -26,40 +30,133 @@ genrule(
     tags = ["qt"],
 )
 
-qt_rcc(
+qt_resource_via_qrc(
     name = "translations",
-    srcs = [":translations_qrc"],
-    data = [":qtox_qms"],
+    files = [":qtox_qms"],
+    qrc_file = ":translations_qrc",
+    resource_name = "translations",
     tags = ["qt"],
 )
 
-qt_rcc(
+qt_resource_via_qrc(
     name = "res",
-    srcs = ["res.qrc"] + glob(["smileys/*/emoticons.qrc"]),
-    data = glob([
+    files = glob([
         "img/**/*",
         "res/**/*",
-        "smileys/*/*.png",
-        "smileys/*/*.svg",
-        "smileys/*/*.xml",
         "themes/**/*",
     ]),
+    qrc_file = "res.qrc",
+    resource_name = "res",
     tags = ["qt"],
+)
+
+SMILEY_PACKS = [qrc.split("/")[1] for qrc in glob(["smileys/*/emoticons.qrc"])]
+
+[qt_resource_via_qrc(
+    name = "smileys_" + pack,
+    files = glob(
+        [
+            "smileys/%s/*.png" % pack,
+            "smileys/%s/*.svg" % pack,
+            "smileys/%s/*.xml" % pack,
+        ],
+        allow_empty = True,
+    ),
+    qrc_file = "smileys/%s/emoticons.qrc" % pack,
+    tags = ["qt"],
+) for pack in SMILEY_PACKS]
+
+cc_library(
+    name = "smileys",
+    tags = ["qt"],
+    visibility = ["//qtox:__subpackages__"],
+    deps = [":smileys_" + pack for pack in SMILEY_PACKS],
 )
 
 cc_library(
     name = "res_lib",
-    srcs = [
+    tags = ["qt"],
+    visibility = ["//qtox:__subpackages__"],
+    deps = [
         ":res",
         ":translations",
     ],
-    tags = ["qt"],
-    visibility = ["//qtox:__subpackages__"],
-    alwayslink = True,
 )
 
-qt_binary(
+qt_cc_binary(
     name = "qtox",
+    srcs = [],
+    data = select({
+        "//tools/config:linux": ["@openssl.out//:lib"],
+        "//tools/config:linux-x86_64-filc": [],
+        "//conditions:default": [],
+    }),
+    features = select({
+        "//tools/config:windows": ["-fully_static_link"],
+        "//conditions:default": [],
+    }),
+    tags = ["qt"],
     visibility = ["//qtox:__subpackages__"],
     deps = ["//qtox/src:main"],
+)
+
+cc_binary(
+    name = "toxservice",
+    tags = ["qt"],
+    target_compatible_with = ["@platforms//os:linux"],
+    visibility = ["//visibility:public"],
+    deps = ["//qtox/src/qml:service_main"],
+)
+
+cc_binary(
+    name = "libqtox_android.so",
+    linkshared = True,
+    tags = ["qt"],
+    target_compatible_with = ["@platforms//os:android"],
+    deps = ["//qtox/src/qml:main"],
+)
+
+qt_android_apk(
+    name = "apk",
+    out = "qtox.apk",
+    abis = [
+        "arm64-v8a",
+        "armeabi-v7a",
+    ],
+    app_lib = ":libqtox_android.so",
+    java_srcs = [
+        "platform/android/qt-6.12/src/io/github/qtox/qtox/CallAudio.java",
+        "platform/android/qt-6.12/src/io/github/qtox/qtox/KeepAliveService.java",
+        "platform/android/qt-6.12/src/io/github/qtox/qtox/NotificationReceiver.java",
+        "platform/android/qt-6.12/src/io/github/qtox/qtox/QtoxActivity.java",
+        "platform/android/qt-6.12/src/io/github/qtox/qtox/QtoxService.java",
+        "platform/android/qt-6.12/src/io/github/qtox/qtox/ServiceNotificationReceiver.java",
+    ],
+    lib_name = "qtox",
+    libraries = [
+        "@android_maven//:androidx_core_core",
+    ],
+    manifest = "platform/android/qt-6.12/AndroidManifest.xml",
+    min_sdk = 26,
+    package = "io.github.qtox.qtox",
+    qml_srcs = ["//qtox/src/qml:qml_srcs"],
+    resources = glob(["platform/android/qt-6.12/res/**"]),
+    service_bin = ":toxservice",
+    tags = ["qt"],
+    target_sdk = 34,
+)
+
+app(
+    name = "app",
+    android = ":apk",
+    linux = ":qtox",
+    windows = ":qtox",
+    windows_extra_files = {
+        "@qt_windows_mingw//:llvm_mingw_runtime": ".",
+        "@qt_windows_mingw//:plugins_iconengines": "iconengines/",
+        "@qt_windows_mingw//:plugins_imageformats": "imageformats/",
+        "@qt_windows_mingw//:plugins_platforms": "platforms/",
+        "@qt_windows_mingw//:plugins_styles": "styles/",
+        "@qt_windows_mingw//:plugins_tls": "tls/",
+    },
 )

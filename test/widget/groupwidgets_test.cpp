@@ -12,10 +12,10 @@
 #include "src/ipc.h"
 #include "src/model/chatroom/grouproom.h"
 #include "src/model/friend.h"
-#include "src/model/friendlist/friendlistmanager.h"
 #include "src/model/group.h"
 #include "src/model/groupinvite.h"
 #include "src/model/groupmessagedispatcher.h"
+#include "src/model/session.h"
 #include "src/model/sessionchatlog.h"
 #include "src/nexus.h"
 #include "src/persistence/history.h"
@@ -28,6 +28,7 @@
 #include "src/widget/form/groupform.h"
 #include "src/widget/form/groupinviteform.h"
 #include "src/widget/form/groupinvitewidget.h"
+#include "src/widget/friendlist/friendlistmanager.h"
 #include "src/widget/friendwidget.h"
 #include "src/widget/groupwidget.h"
 #include "src/widget/style.h"
@@ -499,9 +500,8 @@ TestGroupWidgets::MainWindow::MainWindow(TestGroupWidgets& test, const QString& 
 {
     test.profile->save();
     test.profile.reset();
-    nexus.bootstrapWithProfile(Profile::createProfile("carol", password, *test.settings, nullptr,
-                                                      *test.cameraSource, test.messageBoxManager)
-                                   .release());
+    nexus.logIn(Session::create("carol", password, *test.settings, *test.cameraSource,
+                                test.messageBoxManager));
     core = &nexus.getProfile()->getCore();
     // Core adds the friends it has when it starts, so wait for that before we add one.
     QMetaObject::invokeMethod(core, [] {}, Qt::BlockingQueuedConnection);

@@ -8,11 +8,11 @@
 #include "ui_aboutsettings.h"
 
 #include "src/net/updatecheck.h"
+#include "src/translator.h"
 #include "src/version.h"
 #include "src/widget/form/settings/textcompose.h"
 #include "src/widget/style.h"
 #include "src/widget/tool/recursivesignalblocker.h"
-#include "src/widget/translator.h"
 
 #include <QDebug>
 #include <QDesktopServices>
@@ -93,6 +93,7 @@ void AboutForm::replaceVersions()
 
     bodyUI->toxCoreVersion->setText(tr("toxcore version: %1").arg(TOXCORE_VERSION));
     bodyUI->qtVersion->setText(tr("Qt version: %1").arg(QT_VERSION_STR));
+    bodyUI->compilerVersion->setText(tr("Compiler: %1").arg(VersionInfo::compiler()));
 
     bodyUI->knownIssues->setText(
         tr("A list of all known issues may be found on our %1 on GitHub."

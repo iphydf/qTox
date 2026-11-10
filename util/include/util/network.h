@@ -4,11 +4,18 @@
 
 #pragma once
 
+#include <QHostInfo>
 #include <QList>
 
+#include <functional>
+
 class QHostAddress;
-class QHostInfo;
+class QString;
 
 namespace NetworkUtil {
+using HostLookup = std::function<QHostInfo(const QString&)>;
+
 QList<QHostAddress> ipAddresses(const QHostInfo& hostInfo, bool enableIPv6);
+QHostInfo lookupHost(const QString& hostName);
+void setHostLookup(HostLookup lookup);
 } // namespace NetworkUtil

@@ -30,6 +30,8 @@ public:
 
 private:
     int startGui(QCommandLineParser& parser);
+    void startSession(QCommandLineParser& parser, const QString& profileName, bool autoLogin,
+                      const QString& eventType, const QString& firstParam);
 
 private slots:
     void cleanup();

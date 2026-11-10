@@ -1,0 +1,60 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
+load("@rules_qt//:qt.bzl", "gen_moc")
+
+gen_moc(
+    name = "qtoxlintplugin_moc",
+    out = "qtoxlintplugin.moc",
+    hdrs = ["qtoxlintplugin.json"],
+    hdr = "qtoxlintplugin.cpp",
+    mocopts = ["-Iqtox/tools/qmllint"],
+    tags = ["qt"],
+    target_compatible_with = select({
+        "//tools/config:android": ["@platforms//:incompatible"],
+        "//tools/config:filc": ["@platforms//:incompatible"],
+        "//conditions:default": [],
+    }),
+    deps = [
+        "@rules_qt//:qt_core",
+        "@rules_qt//:qt_qml",
+        "@rules_qt//:qt_qml_compiler",
+    ],
+)
+
+cc_library(
+    name = "qtoxlintplugin_moc_hdr",
+    hdrs = [":qtoxlintplugin_moc"],
+    tags = ["qt"],
+    target_compatible_with = select({
+        "//tools/config:android": ["@platforms//:incompatible"],
+        "//tools/config:filc": ["@platforms//:incompatible"],
+        "//conditions:default": [],
+    }),
+)
+
+cc_binary(
+    name = "libqtox_qmllint_plugin.so",
+    srcs = ["qtoxlintplugin.cpp"],
+    copts = [
+        "-Iqtox/tools/qmllint",
+        "-I$(GENDIR)/qtox/tools/qmllint",
+        # Qt 6 moc output uses CTAD on QtMocHelpers.
+        "-Wno-ctad-maybe-unsupported",
+        # qmllint is built without sanitisers and cannot load sanitiser runtimes.
+        "-fno-sanitize=all",
+    ],
+    linkopts = ["-fno-sanitize=all"],
+    linkshared = True,
+    tags = ["qt"],
+    target_compatible_with = select({
+        "//tools/config:android": ["@platforms//:incompatible"],
+        "//tools/config:filc": ["@platforms//:incompatible"],
+        "//conditions:default": [],
+    }),
+    visibility = ["//qtox:__subpackages__"],
+    deps = [
+        ":qtoxlintplugin_moc_hdr",
+        "@rules_qt//:qt_core",
+        "@rules_qt//:qt_qml",
+        "@rules_qt//:qt_qml_compiler",
+    ],
+)

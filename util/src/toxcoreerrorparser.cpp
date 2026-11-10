@@ -11,6 +11,9 @@
 
 #define qCriticalFrom(file, line, func) QMessageLogger(file, line, func).critical()
 
+// toxcore 0.3.0 added some error codes.
+#define TOXCORE_0_3 (TOX_VERSION_MAJOR > 0 || TOX_VERSION_MINOR >= 3)
+
 bool ToxcoreErrorParser::parseErr(Tox_Err_Conference_Title error, const char* file, int line,
                                   const char* func)
 {
@@ -29,6 +32,12 @@ bool ToxcoreErrorParser::parseErr(Tox_Err_Conference_Title error, const char* fi
     case TOX_ERR_CONFERENCE_TITLE_FAIL_SEND:
         qCriticalFrom(file, line, func) << ": Failed to send title packet";
         return false;
+
+#if TOXCORE_0_3
+    case TOX_ERR_CONFERENCE_TITLE_TOO_SMALL:
+        qCriticalFrom(file, line, func) << ": Buffer too small";
+        return false;
+#endif
     }
     qCriticalFrom(file, line, func) << ": Unknown Tox_Err_Conference_Title error code:" << error;
     return false;
@@ -115,6 +124,12 @@ bool ToxcoreErrorParser::parseErr(Tox_Err_Conference_Peer_Query error, const cha
     case TOX_ERR_CONFERENCE_PEER_QUERY_PEER_NOT_FOUND:
         qCriticalFrom(file, line, func) << "Peer not found";
         return false;
+
+#if TOXCORE_0_3
+    case TOX_ERR_CONFERENCE_PEER_QUERY_TOO_SMALL:
+        qCriticalFrom(file, line, func) << "Buffer too small";
+        return false;
+#endif
     }
     qCriticalFrom(file, line, func) << "Unknown Tox_Err_Conference_Peer_Query error code:" << error;
     return false;
@@ -151,11 +166,9 @@ bool ToxcoreErrorParser::parseErr(Tox_Err_Conference_Join error, const char* fil
         qCriticalFrom(file, line, func) << "Wrong conference type";
         return false;
 
-#if TOX_VERSION_IS_API_COMPATIBLE(0, 2, 20)
     case TOX_ERR_CONFERENCE_JOIN_NULL:
         qCriticalFrom(file, line, func) << "Null argument";
         return false;
-#endif
     }
     qCriticalFrom(file, line, func) << "Unknown Tox_Err_Conference_Join error code:" << error;
     return false;
@@ -195,6 +208,12 @@ bool ToxcoreErrorParser::parseErr(Tox_Err_Conference_Invite error, const char* f
         qCriticalFrom(file, line, func)
             << "Cannot invite to conference that we're not connected to";
         return false;
+
+#if TOXCORE_0_3
+    case TOX_ERR_CONFERENCE_INVITE_FRIEND_NOT_FOUND:
+        qCriticalFrom(file, line, func) << "Friend not found";
+        return false;
+#endif
     }
     qWarning() << "Unknown Tox_Err_Conference_Invite error code:" << error;
     return false;
@@ -823,6 +842,12 @@ bool ToxcoreErrorParser::parseErr(Tox_Err_Group_Peer_Query error, const char* fi
     case TOX_ERR_GROUP_PEER_QUERY_PEER_NOT_FOUND:
         qCriticalFrom(file, line, func) << "Peer not found";
         return false;
+
+#if TOXCORE_0_3
+    case TOX_ERR_GROUP_PEER_QUERY_TOO_SMALL:
+        qCriticalFrom(file, line, func) << "Buffer too small";
+        return false;
+#endif
     }
     qCriticalFrom(file, line, func) << "Unknown Tox_Err_Group_Peer_Query error code:" << error;
     return false;
@@ -838,6 +863,12 @@ bool ToxcoreErrorParser::parseErr(Tox_Err_Group_Self_Query error, const char* fi
     case TOX_ERR_GROUP_SELF_QUERY_GROUP_NOT_FOUND:
         qCriticalFrom(file, line, func) << "Group not found";
         return false;
+
+#if TOXCORE_0_3
+    case TOX_ERR_GROUP_SELF_QUERY_TOO_SMALL:
+        qCriticalFrom(file, line, func) << "Buffer too small";
+        return false;
+#endif
     }
     qCriticalFrom(file, line, func) << "Unknown Tox_Err_Group_Self_Query error code:" << error;
     return false;
@@ -853,6 +884,12 @@ bool ToxcoreErrorParser::parseErr(Tox_Err_Group_State_Query error, const char* f
     case TOX_ERR_GROUP_STATE_QUERY_GROUP_NOT_FOUND:
         qCriticalFrom(file, line, func) << "Group not found";
         return false;
+
+#if TOXCORE_0_3
+    case TOX_ERR_GROUP_STATE_QUERY_TOO_SMALL:
+        qCriticalFrom(file, line, func) << "Buffer too small";
+        return false;
+#endif
     }
     qCriticalFrom(file, line, func) << "Unknown Tox_Err_Group_State_Query error code:" << error;
     return false;

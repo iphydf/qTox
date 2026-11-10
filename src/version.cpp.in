@@ -25,4 +25,42 @@ QString gitDescribeExact()
 {
     return QStringLiteral(GIT_DESCRIBE_EXACT);
 }
+
+QString compiler()
+{
+#if defined(__FILC__)
+    const QString raw = QStringLiteral(__clang_version__);
+    const qsizetype pos = raw.indexOf(QStringLiteral("Fil-C "));
+    if (pos >= 0) {
+        const qsizetype verStart = pos + 6;
+        qsizetype verEnd = verStart;
+        while (verEnd < raw.size() && !raw.at(verEnd).isSpace() && raw.at(verEnd) != QLatin1Char(')')) {
+            ++verEnd;
+        }
+        return QStringLiteral("Fil-C %1 (Clang %2.%3.%4)")
+            .arg(raw.mid(verStart, verEnd - verStart))
+            .arg(__clang_major__)
+            .arg(__clang_minor__)
+            .arg(__clang_patchlevel__);
+    }
+    return QStringLiteral("Fil-C (Clang %1.%2.%3)")
+        .arg(__clang_major__)
+        .arg(__clang_minor__)
+        .arg(__clang_patchlevel__);
+#elif defined(__clang__)
+    return QStringLiteral("Clang %1.%2.%3")
+        .arg(__clang_major__)
+        .arg(__clang_minor__)
+        .arg(__clang_patchlevel__);
+#elif defined(__GNUC__)
+    return QStringLiteral("GCC %1.%2.%3")
+        .arg(__GNUC__)
+        .arg(__GNUC_MINOR__)
+        .arg(__GNUC_PATCHLEVEL__);
+#elif defined(_MSC_VER)
+    return QStringLiteral("MSVC %1").arg(_MSC_VER);
+#else
+    return QStringLiteral("Unknown");
+#endif
+}
 } // namespace VersionInfo

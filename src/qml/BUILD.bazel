@@ -1,0 +1,281 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+load("@rules_qt//:qt.bzl", "qt_cc_library", "qt_qml_module", "qt_repc_library")
+
+# Generated repc headers contain "using namespace" directives.
+REPC_COPTS = ["-Wno-header-hygiene"]
+
+COPTS = [
+    "-Iqtox",
+    "-I$(GENDIR)/qtox",
+] + REPC_COPTS
+
+MOCOPTS = [
+    "-Iqtox",
+    "-Iqtox/src/qml",
+    "-Iqtox/util/include",
+]
+
+qt_repc_library(
+    name = "toxservice_source_rep",
+    copts = REPC_COPTS,
+    rep = "toxservice.rep",
+    tags = ["qt"],
+    type = "source",
+)
+
+qt_repc_library(
+    name = "toxservice_replica_rep",
+    copts = REPC_COPTS,
+    rep = "toxservice.rep",
+    tags = ["qt"],
+    type = "replica",
+)
+
+qt_repc_library(
+    name = "platformhost_source_rep",
+    copts = REPC_COPTS,
+    rep = "platformhost.rep",
+    tags = ["qt"],
+    type = "source",
+)
+
+qt_repc_library(
+    name = "platformhost_replica_rep",
+    copts = REPC_COPTS,
+    rep = "platformhost.rep",
+    tags = ["qt"],
+    type = "replica",
+)
+
+BACKEND_MOC_HDRS = [
+    "callstate.h",
+    "chatlistmodel.h",
+    "chatmodel.h",
+    "friendrequestmodel.h",
+    "invitemodel.h",
+    "peerrole.h",
+    "qmlmessageboxmanager.h",
+    "toxservice.h",
+    "userstatus.h",
+    "voicestate.h",
+]
+
+BACKEND_SRCS = [
+    "backend.cpp",
+    "callaudio.cpp",
+    "chatlistmodel.cpp",
+    "chatmodel.cpp",
+    "files.cpp",
+    "friendrequestmodel.cpp",
+    "invitemodel.cpp",
+    "qmldialogsmanager.cpp",
+    "qmlmessageboxmanager.cpp",
+    "toxservice.cpp",
+]
+
+BACKEND_NORMAL_HDRS = [
+    "backend.h",
+    "callaudio.h",
+    "files.h",
+    "qmldialogsmanager.h",
+    "remotemodels.h",
+]
+
+UI_MOC_HDRS = [
+    "chatkindforeign.h",
+    "enumsforeign.h",
+    "platformhost.h",
+    "qmlapp.h",
+    "qmlchat.h",
+    "qmltheme.h",
+    "systeminsetsforeign.h",
+]
+
+SERVICE_DEPS = [
+    "//c-toxcore",
+    "//qtox/audio",
+    "//qtox/src:core",
+    "//qtox/src:shared",
+    "//qtox/util",
+    "@ffmpeg",
+    "@libqrencode",
+    "@rules_qt//:qt_core",
+    "@rules_qt//:qt_gui",
+    "@rules_qt//:qt_network",
+    "@rules_qt//:qt_remote_objects",
+]
+
+QML_DEPS = SERVICE_DEPS + [
+    "@rules_qt//:qt_qml",
+    "@rules_qt//:qt_quick",
+    "@rules_qt//:qt_quick_controls2",
+]
+
+qt_cc_library(
+    name = "backend",
+    srcs = BACKEND_SRCS,
+    hdrs = BACKEND_MOC_HDRS,
+    copts = COPTS,
+    includes = ["."],
+    mocopts = MOCOPTS,
+    normal_hdrs = BACKEND_NORMAL_HDRS,
+    tags = ["qt"],
+    visibility = ["//qtox:__subpackages__"],
+    deps = [":toxservice_source_rep"] + SERVICE_DEPS,
+)
+
+qt_qml_module(
+    name = "qml_module",
+    srcs = glob(["*.qml"]),
+    hdrs = UI_MOC_HDRS,
+    data = glob(
+        ["*.h"],
+        exclude = ["remotehost.h"],
+    ),
+    foreign_hdrs = [
+        "//qtox/src:model/chatkind.h",
+        "//qtox/src:platform/systeminsets.h",
+        "callstate.h",
+        "peerrole.h",
+        "userstatus.h",
+        "voicestate.h",
+    ],
+    imports = [
+        "QtQml.Models",
+        "QtQuick",
+        "QtQuick.Controls",
+        "QtQuick.Layouts",
+    ],
+    mocopts = MOCOPTS,
+    tags = ["qt"],
+    target_compatible_with = select({
+        "//tools/config:filc": ["@platforms//:incompatible"],
+        "//conditions:default": [],
+    }),
+    uri = "qTox",
+    deps = [
+        ":backend",
+        ":platformhost_source_rep",
+        ":toxservice_replica_rep",
+        ":toxservice_source_rep",
+    ] + QML_DEPS,
+)
+
+qt_cc_library(
+    name = "qml",
+    srcs = [":qml_module"] + glob(
+        ["*.cpp"],
+        exclude = [
+            "main.cpp",
+            "remotehost.cpp",
+            "servicemain.cpp",
+        ] + BACKEND_SRCS,
+    ),
+    hdrs = UI_MOC_HDRS,
+    copts = COPTS,
+    includes = ["."],
+    mocopts = MOCOPTS,
+    normal_hdrs = glob(
+        ["*.h"],
+        exclude = BACKEND_MOC_HDRS + BACKEND_NORMAL_HDRS + UI_MOC_HDRS + ["remotehost.h"],
+    ),
+    tags = ["qt"],
+    target_compatible_with = select({
+        "//tools/config:filc": ["@platforms//:incompatible"],
+        "//conditions:default": [],
+    }),
+    visibility = ["//qtox:__subpackages__"],
+    deps = [
+        ":backend",
+        ":platformhost_source_rep",
+        ":toxservice_replica_rep",
+    ] + QML_DEPS,
+    # Force linking so QML types and resources register automatically.
+    alwayslink = True,
+)
+
+filegroup(
+    name = "qml_srcs",
+    srcs = glob(["*.qml"]),
+    visibility = ["//qtox:__subpackages__"],
+)
+
+filegroup(
+    name = "qml_module_types",
+    srcs = [":qml_module"],
+    output_group = "qmltypes",
+    tags = ["qt"],
+    visibility = ["//qtox:__subpackages__"],
+)
+
+cc_library(
+    name = "main",
+    srcs = ["main.cpp"],
+    copts = COPTS,
+    linkopts = select({
+        "//tools/config:android": [
+            "-Wl,-z,max-page-size=16384",
+            "-laaudio",
+            "-landroid",
+            "-lcamera2ndk",
+            "-llog",
+            "-lmediandk",
+            "-lOpenSLES",
+        ],
+        "//conditions:default": [],
+    }),
+    tags = ["qt"],
+    target_compatible_with = select({
+        "//tools/config:filc": ["@platforms//:incompatible"],
+        "//conditions:default": [],
+    }),
+    visibility = ["//qtox:__subpackages__"],
+    deps = [
+        ":backend",
+        ":qml",
+        "//qtox:res_lib",
+        "//qtox/audio:openal",
+        "//qtox/src:shared",
+        "@rules_qt//:qt_core",
+        "@rules_qt//:qt_gui",
+        "@rules_qt//:qt_network",
+        "@rules_qt//:qt_opengl",
+        "@rules_qt//:qt_qml",
+        "@rules_qt//:qt_quick",
+        "@rules_qt//:qt_quick_controls2",
+        "@rules_qt//:qt_remote_objects",
+    ],
+    alwayslink = True,
+)
+
+qt_cc_library(
+    name = "service",
+    srcs = ["remotehost.cpp"],
+    hdrs = ["remotehost.h"],
+    copts = COPTS,
+    includes = ["."],
+    moc_srcs = ["remotehost.cpp"],
+    mocopts = MOCOPTS,
+    tags = ["qt"],
+    visibility = ["//qtox:__subpackages__"],
+    deps = [
+        ":backend",
+        ":platformhost_replica_rep",
+    ] + SERVICE_DEPS,
+)
+
+cc_library(
+    name = "service_main",
+    srcs = ["servicemain.cpp"],
+    copts = COPTS,
+    tags = ["qt"],
+    visibility = ["//qtox:__subpackages__"],
+    deps = [
+        ":backend",
+        ":service",
+        "//qtox:res_lib",
+        "@rules_qt//:qt_core",
+        "@rules_qt//:qt_network",
+    ],
+    alwayslink = True,
+)

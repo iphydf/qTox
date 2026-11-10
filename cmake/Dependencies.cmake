@@ -10,16 +10,31 @@
 
 # This should go into subdirectories later.
 find_package(PkgConfig REQUIRED)
-find_package(Qt6 REQUIRED COMPONENTS
-  Concurrent
-  Core
-  Gui
-  Linguist
-  Network
-  Svg
-  Test
-  Widgets
-  Xml)
+if(QTOX_UI STREQUAL "service")
+  set(SERVICE_QT_COMPONENTS
+    Concurrent
+    Core
+    Gui
+    LinguistTools
+    Network
+    RemoteObjects
+    Xml)
+  if(BUILD_TESTING)
+    list(APPEND SERVICE_QT_COMPONENTS Test)
+  endif()
+  find_package(Qt6 REQUIRED COMPONENTS ${SERVICE_QT_COMPONENTS})
+else()
+  find_package(Qt6 REQUIRED COMPONENTS
+    Concurrent
+    Core
+    Gui
+    Linguist
+    Network
+    Svg
+    Test
+    Widgets
+    Xml)
+endif()
 
 message(STATUS "Qt6 found at ${QT6_INSTALL_PREFIX}")
 
@@ -28,15 +43,24 @@ function(add_dependency)
 endfunction()
 
 # Everything links to these Qt libraries.
-add_dependency(
-  Qt6::Core
-  Qt6::Gui
-  Qt6::Network
-  Qt6::Svg
-  Qt6::Widgets
-  Qt6::Xml)
+if(QTOX_UI STREQUAL "service")
+  add_dependency(
+    Qt6::Core
+    Qt6::Gui
+    Qt6::Network
+    Qt6::RemoteObjects
+    Qt6::Xml)
+else()
+  add_dependency(
+    Qt6::Core
+    Qt6::Gui
+    Qt6::Network
+    Qt6::Svg
+    Qt6::Widgets
+    Qt6::Xml)
+endif()
 
-if(QT_FEATURE_dbus)
+if(QT_FEATURE_dbus AND NOT QTOX_UI STREQUAL "service")
   # Optional dependency for desktop notifications.
   find_package(Qt6DBus)
 
@@ -111,7 +135,7 @@ function(search_dependency pkg)
     message(STATUS ${pkg} " LIBRARIES:    " "${${pkg}${maybe_static}_LIBRARIES}" )
 
     link_directories(${${pkg}${maybe_static}_LIBRARY_DIRS})
-    include_directories(${${pkg}${maybe_static}_INCLUDE_DIRS})
+    include_directories(SYSTEM ${${pkg}${maybe_static}_INCLUDE_DIRS})
 
     foreach(flag ${${pkg}${maybe_static}_CFLAGS_OTHER})
       set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${flag}" PARENT_SCOPE)
@@ -141,7 +165,7 @@ if(APPLE)
   search_dependency(LIBCRYPTO         PACKAGE libcrypto)
 endif()
 
-if(SPELL_CHECK)
+if(SPELL_CHECK AND NOT QTOX_UI STREQUAL "service")
   find_package(KF6Sonnet)
   if(KF6Sonnet_FOUND)
     message(STATUS "KF6Sonnet_DIR: " "${KF6Sonnet_DIR}")
@@ -153,7 +177,7 @@ if(SPELL_CHECK)
 endif()
 
 # Try to find cmake toxcore libraries
-if(WIN32 OR ANDROID OR FULLY_STATIC)
+if(WIN32 OR ANDROID OR FULLY_STATIC OR QTOX_UI STREQUAL "service")
   search_dependency(TOXCORE             PACKAGE toxcore             LIBRARY toxcore          OPTIONAL STATIC_PACKAGE MINIMUM_VERSION ${TOXCORE_MINIMUM_VERSION})
 else()
   search_dependency(TOXCORE             PACKAGE toxcore             LIBRARY toxcore          OPTIONAL MINIMUM_VERSION ${TOXCORE_MINIMUM_VERSION})
@@ -172,7 +196,9 @@ search_dependency(LIBSODIUM         PACKAGE libsodium)
 search_dependency(OPUS              PACKAGE opus)
 search_dependency(VPX               PACKAGE vpx)
 
-search_dependency(OPENAL            PACKAGE openal)
+if(NOT QTOX_UI STREQUAL "service")
+  search_dependency(OPENAL            PACKAGE openal)
+endif()
 
 search_dependency(V4L2              PACKAGE v4l2 LIBRARY v4l2 OPTIONAL)
 
@@ -216,15 +242,22 @@ if(NOT WIN32)
 endif()
 
 if(QT_FEATURE_static)
-  if(NOT EMSCRIPTEN)
-    add_dependency(Qt6::QOffscreenIntegrationPlugin)
-  endif()
-  if(LINUX)
+  if(QTOX_UI STREQUAL "service")
     add_dependency(
-      Qt6::QLinuxFbIntegrationPlugin
-      Qt6::QVncIntegrationPlugin
-      Qt6::QXcbIntegrationPlugin
-      Qt6::QWaylandIntegrationPlugin)
+      Qt6::QJpegPlugin
+      Qt6::QGifPlugin
+      Qt6::QTlsBackendOpenSSLPlugin)
+  else()
+    if(NOT EMSCRIPTEN)
+      add_dependency(Qt6::QOffscreenIntegrationPlugin)
+    endif()
+    if(LINUX)
+      add_dependency(
+        Qt6::QLinuxFbIntegrationPlugin
+        Qt6::QVncIntegrationPlugin
+        Qt6::QXcbIntegrationPlugin
+        Qt6::QWaylandIntegrationPlugin)
+    endif()
   endif()
   set(KIMG_FORMATS qoi)
   foreach(fmt ${KIMG_FORMATS})

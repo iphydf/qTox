@@ -10,4 +10,5 @@ namespace VersionInfo {
 QString gitDescribe();
 QString gitVersion();
 QString gitDescribeExact();
+QString compiler();
 } // namespace VersionInfo

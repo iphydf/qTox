@@ -7,6 +7,23 @@
 #include <QHostAddress>
 #include <QHostInfo>
 
+#include <mutex>
+#include <utility>
+
+namespace {
+std::mutex& lookupMutex()
+{
+    static std::mutex mutex;
+    return mutex;
+}
+
+NetworkUtil::HostLookup& hostLookup()
+{
+    static NetworkUtil::HostLookup lookup;
+    return lookup;
+}
+} // namespace
+
 QList<QHostAddress> NetworkUtil::ipAddresses(const QHostInfo& hostInfo, bool enableIPv6)
 {
     QList<QHostAddress> addresses;
@@ -18,4 +35,23 @@ QList<QHostAddress> NetworkUtil::ipAddresses(const QHostInfo& hostInfo, bool ena
         }
     }
     return addresses;
+}
+
+QHostInfo NetworkUtil::lookupHost(const QString& hostName)
+{
+    HostLookup lookup;
+    {
+        const std::scoped_lock<std::mutex> lock{lookupMutex()};
+        lookup = hostLookup();
+    }
+    if (lookup) {
+        return lookup(hostName);
+    }
+    return QHostInfo::fromName(hostName);
+}
+
+void NetworkUtil::setHostLookup(HostLookup lookup)
+{
+    const std::scoped_lock<std::mutex> lock{lookupMutex()};
+    hostLookup() = std::move(lookup);
 }

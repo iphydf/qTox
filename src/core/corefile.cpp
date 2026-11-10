@@ -25,6 +25,7 @@
 #include <cassert>
 #include <memory>
 #include <tox/tox.h>
+#include <utility>
 
 /**
  * @class CoreFile
@@ -554,20 +555,32 @@ void CoreFile::onFileRecvChunkCallback(Tox* tox, uint32_t friendId, uint32_t fil
         return;
     }
 
-    if (file->progress.getBytesSent() != position) {
-        qWarning("onFileRecvChunkCallback: Received a chunk out-of-order, aborting transfer");
+    const auto abortTransfer = [&](const char* reason) {
+        qWarning("onFileRecvChunkCallback: %s, aborting transfer", reason);
         if (file->fileKind != TOX_FILE_KIND_AVATAR) {
             file->status = ToxFile::CANCELED;
             emit coreFile->fileTransferCancelled(*file);
         }
-        Tox_Err_File_Control err;
-        tox_file_control(tox, friendId, fileId, TOX_FILE_CONTROL_CANCEL, &err);
-        PARSE_ERR(err);
+        // We can't cancel after the last chunk.
+        if (length != 0u) {
+            Tox_Err_File_Control err;
+            tox_file_control(tox, friendId, fileId, TOX_FILE_CONTROL_CANCEL, &err);
+            PARSE_ERR(err);
+        }
         coreFile->removeFile(friendId, fileId);
+    };
+
+    if (file->progress.getBytesSent() != position) {
+        abortTransfer("Received a chunk out-of-order");
         return;
     }
 
     if (length == 0u) {
+        // Write all data to the disk before anyone opens the file.
+        if (file->fileKind != TOX_FILE_KIND_AVATAR && !file->file->flush()) {
+            abortTransfer("Unable to write the file");
+            return;
+        }
         file->status = ToxFile::FINISHED;
         if (file->fileKind == TOX_FILE_KIND_AVATAR) {
             if (!UntrustedImage::decode(file->avatarData).isNull()) {
@@ -585,8 +598,10 @@ void CoreFile::onFileRecvChunkCallback(Tox* tox, uint32_t friendId, uint32_t fil
 
     if (file->fileKind == TOX_FILE_KIND_AVATAR) {
         file->avatarData.append(reinterpret_cast<const char*>(data), length);
-    } else {
-        file->file->write(reinterpret_cast<const char*>(data), length);
+    } else if (std::cmp_not_equal(file->file->write(reinterpret_cast<const char*>(data), length),
+                                  length)) {
+        abortTransfer("Unable to write the file");
+        return;
     }
     file->progress.addSample(file->progress.getBytesSent() + length);
 #if QT_VERSION >= QT_VERSION_CHECK(6, 3, 0)
@@ -603,7 +618,11 @@ void CoreFile::onFileRecvChunkCallback(Tox* tox, uint32_t friendId, uint32_t fil
 
 void CoreFile::onConnectionStatusChanged(uint32_t friendId, Status::Status state)
 {
-    const bool isOffline = state == Status::Status::Offline;
+    // Toxcore cancels transfers only when a friend disconnects. Ignore Away transitions and
+    // initial connect status updates.
+    if (state != Status::Status::Offline) {
+        return;
+    }
     // TODO: Actually resume broken file transfers
     // We need to:
     // - Start a new file transfer with the same 32byte file ID with toxcore
@@ -611,12 +630,11 @@ void CoreFile::onConnectionStatusChanged(uint32_t friendId, Status::Status state
     // - Update the fileNum in our ToxFile
     // - Update the users of our signals to check the 32byte tox file ID, not the uint32_t file_num
     // (fileId)
-    const ToxFile::FileStatus status = !isOffline ? ToxFile::TRANSMITTING : ToxFile::BROKEN;
     for (const uint64_t key : fileMap.keys()) {
         if (key >> 32 != friendId)
             continue;
-        fileMap[key].status = status;
-        emit fileTransferBrokenUnbroken(fileMap[key], isOffline);
+        fileMap[key].status = ToxFile::BROKEN;
+        emit fileTransferBrokenUnbroken(fileMap[key], true);
         removeFile(friendId, fileMap[key].fileNum);
     }
 }

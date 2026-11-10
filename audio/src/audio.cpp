@@ -5,10 +5,45 @@
 
 #include "audio/audio.h"
 
+#include "audio/iaudiocontrol.h"
 #include "audio/iaudiosettings.h"
-#include "backend/openal.h"
+#include "backend/android/androidaudio.h"
 
 #include <memory>
+#include <mutex>
+#include <utility>
+
+namespace {
+std::mutex& factoryMutex()
+{
+    static std::mutex mutex;
+    return mutex;
+}
+
+Audio::Factory& audioFactory()
+{
+    static Audio::Factory factory;
+    return factory;
+}
+
+Audio::Factory& defaultAudioFactory()
+{
+    static Audio::Factory factory;
+    return factory;
+}
+} // namespace
+
+void Audio::setFactory(Factory factory)
+{
+    const std::scoped_lock<std::mutex> lock{factoryMutex()};
+    audioFactory() = std::move(factory);
+}
+
+void Audio::setDefaultFactory(Factory factory)
+{
+    const std::scoped_lock<std::mutex> lock{factoryMutex()};
+    defaultAudioFactory() = std::move(factory);
+}
 
 /**
  * @brief Select the audio backend
@@ -18,5 +53,25 @@
 std::unique_ptr<IAudioControl> Audio::makeAudio(IAudioSettings& settings)
 {
     Q_INIT_RESOURCE(audio_res);
-    return std::unique_ptr<IAudioControl>(new OpenAL(settings));
+    Factory factory;
+    Factory fallback;
+    {
+        const std::scoped_lock<std::mutex> lock{factoryMutex()};
+        factory = audioFactory();
+        fallback = defaultAudioFactory();
+    }
+    if (factory) {
+        return factory(settings);
+    }
+#ifdef Q_OS_ANDROID
+    // OpenAL routes calls as media without earpiece output or echo
+    // cancellation.
+    if (auto android = AndroidAudio::make(settings)) {
+        return android;
+    }
+#endif
+    if (fallback) {
+        return fallback(settings);
+    }
+    return {};
 }

@@ -9,7 +9,7 @@
 #include <cstring>
 #include <cxxabi.h> // __cxa_demangle (GNU-like dependency)
 
-#ifdef QTOX_USE_LIBUNWIND
+#if defined(QTOX_USE_LIBUNWIND) && !defined(__FILC__)
 #define UNW_LOCAL_ONLY
 #include <dlfcn.h>
 #include <libunwind.h>

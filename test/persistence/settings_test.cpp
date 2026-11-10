@@ -4,11 +4,11 @@
 
 #include "src/persistence/settings.h"
 
+#include "src/model/imessageboxmanager.h"
 #include "src/persistence/paths.h"
 #include "src/persistence/profile.h"
 #include "src/persistence/settingsserializer.h"
 #include "src/video/camerasource.h"
-#include "src/widget/tool/imessageboxmanager.h"
 
 #include <QDebug>
 #include <QSettings>

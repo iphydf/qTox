@@ -11,13 +11,13 @@
 #include "src/model/group.h"
 #include "src/model/groupmessagedispatcher.h"
 #include "src/persistence/settings.h"
+#include "src/translator.h"
 #include "src/widget/chatformheader.h"
 #include "src/widget/flowlayout.h"
 #include "src/widget/form/chatform.h"
 #include "src/widget/style.h"
 #include "src/widget/tool/chattextedit.h"
 #include "src/widget/tool/croppinglabel.h"
-#include "src/widget/translator.h"
 
 #include <QApplication>
 #include <QClipboard>
@@ -628,10 +628,7 @@ void GroupForm::setPassword()
     const QString password = QInputDialog::getText(this, tr("Set group password"), tr("Password:"),
                                                    QLineEdit::Password, QString(), &ok);
     if (!self.isNull() && ok) {
-        const QByteArray passwordBytes = password.toUtf8();
-        if (group->setGroupPassword(passwordBytes)) {
-            settings.setGroupPassword(group->getPersistentId().toString(), passwordBytes);
-        } else {
+        if (!group->setGroupPassword(password.toUtf8())) {
             QMessageBox::warning(this, tr("Set group password"),
                                  tr("Couldn't set the group password. Try a shorter one."));
         }
@@ -652,9 +649,7 @@ void GroupForm::setNickname()
 
 void GroupForm::clearPassword()
 {
-    if (group->setGroupPassword({})) {
-        settings.removeGroupPassword(group->getPersistentId().toString());
-    }
+    group->setGroupPassword({});
 }
 
 void GroupForm::setPeerLimit()
@@ -725,31 +720,23 @@ void GroupForm::updatePrivateMessageIndicator()
 
 void GroupForm::onSendTriggered()
 {
-    auto msg = msgEdit->toPlainText();
-
-    const bool isAction = msg.startsWith(ChatForm::ACTION_PREFIX, Qt::CaseInsensitive);
-    if (isAction) {
-        msg.remove(0, ChatForm::ACTION_PREFIX.length());
-    }
-
-    if (msg.isEmpty()) {
+    if (privateMessageTarget.isEmpty()) {
+        GenericChatForm::onSendTriggered();
         return;
     }
 
-    if (!privateMessageTarget.isEmpty()) {
-        // Stay in private mode, or pressing enter again sends it to everyone.
-        if (groupDispatcher == nullptr || !group->getPeerList().contains(privateMessageTarget)) {
-            const auto curTime = QDateTime::currentDateTime();
-            addSystemInfoMessage(curTime, SystemMessageType::messageSendFailed, {});
-            return;
-        }
-
-        msgEdit->setLastMessage(msg);
-        msgEdit->clear();
-        groupDispatcher->sendPrivateMessage(privateMessageTarget, isAction, msg);
-    } else {
-        msgEdit->setLastMessage(msg);
-        msgEdit->clear();
-        messageDispatcher.sendMessage(isAction, msg);
+    const std::optional<Message> message = Message::typed(msgEdit->toPlainText());
+    if (!message) {
+        return;
     }
+
+    // Stay in private mode, or pressing enter again sends it to everyone.
+    if (groupDispatcher == nullptr || !group->getPeerList().contains(privateMessageTarget)) {
+        addSystemInfoMessage(QDateTime::currentDateTime(), SystemMessageType::messageSendFailed, {});
+        return;
+    }
+
+    msgEdit->setLastMessage(message->content);
+    msgEdit->clear();
+    groupDispatcher->sendPrivateMessage(privateMessageTarget, message->isAction, message->content);
 }

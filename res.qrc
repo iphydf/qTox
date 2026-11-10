@@ -64,6 +64,7 @@
         <file>themes/dark/chatArea/scrollBarUpArrow.svg</file>
         <file>themes/dark/chatArea/spinner.svg</file>
         <file>themes/dark/chatArea/typing.svg</file>
+        <file>themes/dark/chatForm/backButton.svg</file>
         <file>themes/dark/chatForm/buttons.qss</file>
         <file>themes/dark/chatForm/callButton.svg</file>
         <file>themes/dark/chatForm/emoteButton.svg</file>
@@ -132,6 +133,7 @@
         <file>themes/default/chatArea/scrollBarUpArrow.svg</file>
         <file>themes/default/chatArea/spinner.svg</file>
         <file>themes/default/chatArea/typing.svg</file>
+        <file>themes/default/chatForm/backButton.svg</file>
         <file>themes/default/chatForm/buttons.qss</file>
         <file>themes/default/chatForm/callButton.svg</file>
         <file>themes/default/chatForm/emoteButton.svg</file>
@@ -185,5 +187,28 @@
         <file>themes/default/window/profile.qss</file>
         <file>themes/default/window/statusPanel.qss</file>
         <file>themes/default/window/window.qss</file>
+        <file>themes/qml/add.svg</file>
+        <file>themes/qml/arrow_back.svg</file>
+        <file>themes/qml/call.svg</file>
+        <file>themes/qml/call_end.svg</file>
+        <file>themes/qml/cameraswitch.svg</file>
+        <file>themes/qml/close.svg</file>
+        <file>themes/qml/expand_less.svg</file>
+        <file>themes/qml/expand_more.svg</file>
+        <file>themes/qml/info.svg</file>
+        <file>themes/qml/keyboard_arrow_down.svg</file>
+        <file>themes/qml/lock.svg</file>
+        <file>themes/qml/logout.svg</file>
+        <file>themes/qml/menu.svg</file>
+        <file>themes/qml/mic.svg</file>
+        <file>themes/qml/mic_off.svg</file>
+        <file>themes/qml/more_vert.svg</file>
+        <file>themes/qml/qr_code.svg</file>
+        <file>themes/qml/search.svg</file>
+        <file>themes/qml/send.svg</file>
+        <file>themes/qml/settings.svg</file>
+        <file>themes/qml/videocam.svg</file>
+        <file>themes/qml/volume_off.svg</file>
+        <file>themes/qml/volume_up.svg</file>
     </qresource>
 </RCC>
