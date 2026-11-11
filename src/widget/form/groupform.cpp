@@ -98,6 +98,7 @@ GroupForm::GroupForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
 
     topicLabel = new CroppingLabel(this);
     topicLabel->setObjectName("topicLabel");
+    topicLabel->setTextFormat(Qt::PlainText);
     topicLabel->setContextMenuPolicy(Qt::CustomContextMenu);
     headWidget->addWidget(topicLabel);
     updateTopicLabel();
