@@ -114,6 +114,7 @@ GroupForm::GroupForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
 
     privateMessageLabel = new QLabel(privateMessageBar);
     privateMessageLabel->setObjectName("privateMessageLabel");
+    privateMessageLabel->setTextFormat(Qt::PlainText);
     privateMessageLayout->addWidget(privateMessageLabel);
     privateMessageLayout->addStretch();
 
