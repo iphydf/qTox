@@ -2143,6 +2143,9 @@ void Widget::onGroupInviteAccepted(const GroupInvite& inviteInfo)
     const QString password = QInputDialog::getText(
         this, tr("Group password (optional)"), tr("Password:"), QLineEdit::Password, QString(),
         &okPassword);
+    if (!okPassword) {
+        return;
+    }
     const QByteArray passwordBytes = password.toUtf8();
     const uint32_t groupNumber = core->joinGroup(inviteInfo, passwordBytes);
     if (groupNumber == std::numeric_limits<uint32_t>::max()) {
