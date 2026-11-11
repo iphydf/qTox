@@ -1289,39 +1289,6 @@ void Core::loadGroups()
         emit groupJoined(groupNumber, groupId);
     }
 
-    const QStringList saved = settings.getSavedGroups();
-    for (const QString& groupIdHex : saved) {
-        if (groupIdHex.isEmpty()) {
-            continue;
-        }
-        const QByteArray rawId = QByteArray::fromHex(groupIdHex.toLatin1());
-        if (rawId.size() != TOX_GROUP_CHAT_ID_SIZE) {
-            qWarning() << "loadGroups: invalid saved group id" << groupIdHex;
-            continue;
-        }
-        const GroupId groupId(rawId);
-        if (groupIdToNumber.contains(groupId) || alreadyLoaded.contains(groupId)) {
-            continue;
-        }
-
-        const ToxString cSelfName(getUsername());
-        const QByteArray storedPassword = settings.getGroupPassword(groupIdHex);
-        const auto* passData =
-            storedPassword.isEmpty() ? nullptr : reinterpret_cast<const uint8_t*>(storedPassword.constData());
-        Tox_Err_Group_Join error;
-        const uint32_t groupNumber =
-            tox_group_join(tox.get(), groupId.getData(), cSelfName.data(), cSelfName.size(), passData,
-                           storedPassword.size(), &error);
-        if (!PARSE_ERR(error)) {
-            qWarning() << "loadGroups: failed to rejoin group" << groupIdHex;
-            continue;
-        }
-
-        numberToGroupId[groupNumber] = groupId;
-        groupIdToNumber[groupId] = groupNumber;
-        startGroupReconnectTimer(groupNumber);
-        emit groupJoined(groupNumber, groupId);
-    }
 }
 
 void Core::checkLastOnline(uint32_t friendId)
