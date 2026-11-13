@@ -6,29 +6,73 @@
 
 #include "mock/mockcoreidhandler.h"
 #include "mock/mockgroupquery.h"
+#include "src/core/icoregroupmessagesender.h"
 #include "src/friendlist.h"
+#include "src/model/groupmessagedispatcher.h"
+#include "src/persistence/iconferencesettings.h"
+#include "util/interface.h"
 
-#include <QHash>
+#include <QList>
 #include <QtTest/QtTest>
 
-#include <limits>
+#include <tox/tox.h> // tox_max_message_length
 
 namespace {
-/**
- * @brief Toxcore's peer numbers as they are now. Toxcore gives a new peer the
- * lowest free number, so a number can belong to someone else by the time
- * qTox handles an event about it.
- */
-class RenumberingGroupQuery : public MockGroupQuery
+class RecordingGroupSender : public ICoreGroupMessageSender
 {
 public:
-    ToxPk getGroupPeerPk(int groupNumber, int peerId) const override
+    void sendGroupAction(uint32_t groupNumber, const QString& message) override
     {
         std::ignore = groupNumber;
-        return peers.value(peerId);
+        std::ignore = message;
     }
 
-    QHash<int, ToxPk> peers;
+    void sendGroupMessage(uint32_t groupNumber, const QString& message) override
+    {
+        std::ignore = groupNumber;
+        std::ignore = message;
+    }
+
+    void sendGroupPrivateMessage(uint32_t groupNumber, const ToxPk& recipient,
+                                 const QString& message) override
+    {
+        std::ignore = groupNumber;
+        std::ignore = message;
+        recipients.append(recipient);
+    }
+
+    void sendGroupPrivateAction(uint32_t groupNumber, const ToxPk& recipient, const QString& message) override
+    {
+        sendGroupPrivateMessage(groupNumber, recipient, message);
+    }
+
+    QList<ToxPk> recipients;
+};
+
+class NoBlocking : public QObject, public IConferenceSettings
+{
+    Q_OBJECT
+
+public:
+    QStringList getBlockList() const override
+    {
+        return {};
+    }
+    void setBlockList(const QStringList& blist) override
+    {
+        std::ignore = blist;
+    }
+    SIGNAL_IMPL(NoBlocking, blockListChanged, const QStringList& blist)
+
+    bool getShowConferenceJoinLeaveMessages() const override
+    {
+        return false;
+    }
+    void setShowConferenceJoinLeaveMessages(bool newValue) override
+    {
+        std::ignore = newValue;
+    }
+    SIGNAL_IMPL(NoBlocking, showConferenceJoinLeaveMessagesChanged, bool show)
 };
 
 ToxPk peerKey(uint8_t first)
@@ -43,32 +87,31 @@ class TestGroup : public QObject
     Q_OBJECT
 
 private slots:
-    void privateMessageNotToNewHolderOfNumber();
+    void privateMessageGoesToTheMembersKey();
 };
 
 /**
- * @brief Alice leaves and Bob joins with her number before qTox handles either
- * event. A private message to Alice must not go to that number, now Bob's.
+ * @brief Toxcore gives a new peer the lowest free peer number, so a number
+ * qTox remembered can be someone else's by the time a message goes. Members
+ * are known by key outside Core, and Core finds their number when it sends.
  */
-void TestGroup::privateMessageNotToNewHolderOfNumber()
+void TestGroup::privateMessageGoesToTheMembersKey()
 {
     const ToxPk alice = peerKey(1);
-    const ToxPk bob = peerKey(2);
-    RenumberingGroupQuery query;
+    MockGroupQuery query;
     MockCoreIdHandler idHandler;
     FriendList friendList;
+    NoBlocking settings;
+    RecordingGroupSender sender;
     Group group(0, GroupId{}, QStringLiteral("group"), QStringLiteral("self"), query, idHandler,
                 friendList);
+    MessageProcessor::SharedParams params(tox_max_message_length());
+    GroupMessageDispatcher dispatcher(group, MessageProcessor(params), idHandler, sender, settings);
 
-    query.peers[3] = alice;
-    group.onPeerJoin(3);
+    group.onPeerJoin(alice, QStringLiteral("Alice"), GroupRole::User, Status::Status::Online);
+    dispatcher.sendPrivateMessage(alice, false, QStringLiteral("psst"));
 
-    query.peers[3] = bob;
-
-    const uint32_t target = group.getPeerId(alice);
-    const bool none = target == std::numeric_limits<uint32_t>::max();
-    QVERIFY2(none || query.getGroupPeerPk(0, static_cast<int>(target)) == alice,
-             "Alice's private message would go to Bob");
+    QCOMPARE(sender.recipients, QList<ToxPk>{alice});
 }
 
 QTEST_GUILESS_MAIN(TestGroup)
