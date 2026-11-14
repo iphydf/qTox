@@ -49,8 +49,6 @@ class Settings : public QObject,
 {
     Q_OBJECT
 
-    Q_ENUMS(StyleType)
-
     // general
     Q_PROPERTY(bool compactLayout READ getCompactLayout WRITE setCompactLayout NOTIFY compactLayoutChanged FINAL)
     Q_PROPERTY(bool autorun READ getAutorun WRITE setAutorun NOTIFY autorunChanged FINAL)
@@ -126,8 +124,9 @@ public:
     {
         NONE = 0,
         WITH_CHARS = 1,
-        WITHOUT_CHARS = 2
+        WITHOUT_CHARS = 2,
     };
+    Q_ENUM(StyleType)
 
     enum class FriendListSortingMode
     {
@@ -279,6 +278,16 @@ public:
 
     void setEnableDebug(bool newValue) override;
     bool getEnableDebug() const override;
+
+    SIGNAL_IMPL(Settings, toxcoreLogLevelChanged, IDebugSettings::ToxcoreLogLevel level)
+
+    void setToxcoreLogLevel(ToxcoreLogLevel newValue) override;
+    ToxcoreLogLevel getToxcoreLogLevel() const override;
+
+    SIGNAL_IMPL(Settings, logToFileChanged, bool enabled)
+
+    void setLogToFile(bool newValue) override;
+    bool getLogToFile() const override;
 
     // ICoreSettings
     bool getEnableIPv6() const override;
@@ -614,6 +623,7 @@ private:
     struct FriendProp;
     FriendProp& getOrInsertFriendPropRef(const ToxPk& id);
     static ICoreSettings::ProxyType fixInvalidProxyType(ICoreSettings::ProxyType proxyType);
+    static ToxcoreLogLevel fixInvalidToxcoreLogLevel(int level);
 
     template <typename T>
     bool setVal(T& savedVal, T newVal);
@@ -674,6 +684,8 @@ private:
     int autoAwayTime;
 
     bool enableDebug;
+    ToxcoreLogLevel toxcoreLogLevel;
+    bool logToFile;
 
     QHash<QString, QByteArray> widgetSettings;
     QHash<QString, QString> autoAccept;

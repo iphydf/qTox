@@ -64,8 +64,12 @@ ContentDialog::ContentDialog(const Core& core, Settings& settings_, Style& style
     friendLayout->setContentsMargins(0, 0, 0, 0);
     friendLayout->setSpacing(0);
 
-    layouts = {friendLayout->getLayoutOnline(), conferenceLayout.getLayout(),
-               friendLayout->getLayoutOffline(), groupLayout.getLayout()};
+    layouts = {
+        friendLayout->getLayoutOnline(),
+        conferenceLayout.getLayout(),
+        friendLayout->getLayoutOffline(),
+        groupLayout.getLayout(),
+    };
 
     if (settings.getConferencePosition()) {
         layouts.swapItemsAt(0, 1);

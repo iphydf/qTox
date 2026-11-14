@@ -536,6 +536,30 @@ ami problémákat okozhat a videohívásokkal kapcsolatban.</translation>
         <translation>Hordozható</translation>
     </message>
     <message>
+        <source>Write debug log to file</source>
+        <translation>Hibakeresési napló írása fájlba</translation>
+    </message>
+    <message>
+        <source>Toxcore log level:</source>
+        <translation>Toxcore naplózási szint:</translation>
+    </message>
+    <message>
+        <source>Trace</source>
+        <translation>Nyomkövetés</translation>
+    </message>
+    <message>
+        <source>Info</source>
+        <translation>Információ</translation>
+    </message>
+    <message>
+        <source>Warning</source>
+        <translation>Figyelmeztetés</translation>
+    </message>
+    <message>
+        <source>Error</source>
+        <translation>Hiba</translation>
+    </message>
+    <message>
         <source>Enable IPv6 (recommended)</source>
         <extracomment>Text on a checkbox to enable IPv6</extracomment>
         <translation>IPv6 engedélyezése (ajánlott)</translation>

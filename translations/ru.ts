@@ -518,6 +518,30 @@ which may lead to problems with video calls.</source>
         <translation>Портативность</translation>
     </message>
     <message>
+        <source>Write debug log to file</source>
+        <translation>Записывать журнал отладки в файл</translation>
+    </message>
+    <message>
+        <source>Toxcore log level:</source>
+        <translation>Уровень журнала Toxcore:</translation>
+    </message>
+    <message>
+        <source>Trace</source>
+        <translation>Трассировка</translation>
+    </message>
+    <message>
+        <source>Info</source>
+        <translation>Информация</translation>
+    </message>
+    <message>
+        <source>Warning</source>
+        <translation>Предупреждение</translation>
+    </message>
+    <message>
+        <source>Error</source>
+        <translation>Ошибка</translation>
+    </message>
+    <message>
         <source>Enable IPv6 (recommended)</source>
         <extracomment>Text on a checkbox to enable IPv6</extracomment>
         <translation>Включить IPv6 (рекомендуется)</translation>

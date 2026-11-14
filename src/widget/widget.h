@@ -123,7 +123,7 @@ private:
         Offline,
         Friends,
         Conferences,
-        Groups
+        Groups,
     };
 
 public:

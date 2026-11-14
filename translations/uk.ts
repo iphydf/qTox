@@ -517,6 +517,30 @@ which may lead to problems with video calls.</source>
         <translation>Портативність</translation>
     </message>
     <message>
+        <source>Write debug log to file</source>
+        <translation>Записувати журнал налагодження у файл</translation>
+    </message>
+    <message>
+        <source>Toxcore log level:</source>
+        <translation>Рівень журналу Toxcore:</translation>
+    </message>
+    <message>
+        <source>Trace</source>
+        <translation>Трасування</translation>
+    </message>
+    <message>
+        <source>Info</source>
+        <translation>Інформація</translation>
+    </message>
+    <message>
+        <source>Warning</source>
+        <translation>Попередження</translation>
+    </message>
+    <message>
+        <source>Error</source>
+        <translation>Помилка</translation>
+    </message>
+    <message>
         <source>Enable IPv6 (recommended)</source>
         <extracomment>Text on a checkbox to enable IPv6</extracomment>
         <translation>Увімкнути IPv6 (рекомендовано)</translation>
