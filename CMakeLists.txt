@@ -253,6 +253,8 @@ set(${BINARY_NAME}_SOURCES
     src/friendlist.h
     src/conferencelist.cpp
     src/conferencelist.h
+    src/grouplist.cpp
+    src/grouplist.h
     src/ipc.cpp
     src/ipc.h
     src/nexus.cpp
@@ -382,8 +384,12 @@ set(${BINARY_NAME}_SOURCES
     src/model/conferencemessagedispatcher.h
     src/model/conference.cpp
     src/model/conference.h
+    src/model/group.cpp
+    src/model/group.h
     src/model/groupinvite.cpp
     src/model/groupinvite.h
+    src/model/groupmessagedispatcher.cpp
+    src/model/groupmessagedispatcher.h
     src/model/ibootstraplistgenerator.cpp
     src/model/ibootstraplistgenerator.h
     src/model/ichatlog.h
