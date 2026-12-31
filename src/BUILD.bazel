@@ -221,7 +221,10 @@ qt_moc(
         "core/core.h",
         "core/corefile.h",
     ],
-    hdrs = glob(["core/**/*.h"]) + ["model/status.h"],
+    hdrs = glob(["core/**/*.h"]) + [
+        "model/groupinvite.h",
+        "model/status.h",
+    ],
     mocopts = [
         "-Iqtox",
         "-Iqtox/util/include",
@@ -243,11 +246,13 @@ cc_library(
         ],
     ) + [
         "model/conferenceinvite.cpp",
+        "model/groupinvite.cpp",
         "model/ibootstraplistgenerator.cpp",
         "model/status.cpp",
     ],
     hdrs = glob(["core/**/*.h"]) + [
         "model/conferenceinvite.h",
+        "model/groupinvite.h",
         "model/ibootstraplistgenerator.h",
         "model/status.h",
         "model/toxclientstandards.h",
@@ -279,6 +284,7 @@ cc_library(
             "core/**",
             "model/conferenceinvite.cpp",
             "model/exiftransform.cpp",
+            "model/groupinvite.cpp",
             "model/ibootstraplistgenerator.cpp",
             "model/status.cpp",
             "persistence/serialize.cpp",
@@ -291,6 +297,7 @@ cc_library(
             "core/**",
             "model/conferenceinvite.h",
             "model/exiftransform.h",
+            "model/groupinvite.h",
             "model/ibootstraplistgenerator.h",
             "model/status.h",
             "model/toxclientstandards.h",

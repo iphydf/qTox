@@ -382,6 +382,8 @@ set(${BINARY_NAME}_SOURCES
     src/model/conferencemessagedispatcher.h
     src/model/conference.cpp
     src/model/conference.h
+    src/model/groupinvite.cpp
+    src/model/groupinvite.h
     src/model/ibootstraplistgenerator.cpp
     src/model/ibootstraplistgenerator.h
     src/model/ichatlog.h
